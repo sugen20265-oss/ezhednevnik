@@ -1,0 +1,2874 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ежедневник</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#2f5496">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card-bg: #ffffff;
+    --text: #1f2937;
+    --muted: #8b93a1;
+    --accent: #2f5496;
+    --accent-light: #e8eefb;
+    --border: #e3e6ec;
+    --weekend: #fdebd0;
+    --danger: #d64545;
+    --danger-bg: #fdecec;
+    --success: #2e9e5b;
+    --success-bg: #e7f7ee;
+    --mark: #fff3c4;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14161c;
+      --card-bg: #1e2129;
+      --text: #e7e9ee;
+      --muted: #8a90a0;
+      --accent: #7ea6e8;
+      --accent-light: #23324a;
+      --border: #2b2f39;
+      --weekend: #3a2f22;
+      --danger: #e57373;
+      --danger-bg: #3a2323;
+      --success: #6bc98a;
+      --success-bg: #1f3327;
+      --mark: #4a4020;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14161c;
+    --card-bg: #1e2129;
+    --text: #e7e9ee;
+    --muted: #8a90a0;
+    --accent: #7ea6e8;
+    --accent-light: #23324a;
+    --border: #2b2f39;
+    --weekend: #3a2f22;
+    --danger: #e57373;
+    --danger-bg: #3a2323;
+    --success: #6bc98a;
+    --success-bg: #1f3327;
+    --mark: #4a4020;
+  }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Arial, sans-serif;
+    min-height: 100%;
+  }
+  header {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    background: var(--accent);
+    color: white;
+    padding: 14px 16px;
+    z-index: 10;
+  }
+  header h1 { margin: 0; font-size: 1.15rem; }
+  header .date { font-size: 0.85rem; opacity: 0.9; margin-top: 2px; }
+  nav {
+    display: flex;
+    overflow-x: auto;
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: calc(env(safe-area-inset-top, 0px) + 56px);
+    z-index: 9;
+  }
+  nav button {
+    flex: 1 0 auto;
+    padding: 12px 10px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 0.85rem;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    white-space: nowrap;
+  }
+  nav button.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    font-weight: 600;
+  }
+  main {
+    padding: 14px;
+    max-width: 720px;
+    margin: 0 auto;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+  .tab { display: none; }
+  .tab.active { display: block; }
+  .section-title {
+    font-weight: 700;
+    color: var(--accent);
+    margin: 18px 0 8px;
+    font-size: 0.95rem;
+  }
+  .section-title.plan-toggle {
+    cursor: pointer;
+    user-select: none;
+    padding: 8px 10px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .section-title.plan-toggle.urgent {
+    color: var(--danger) !important;
+    border-color: var(--danger);
+    background: var(--danger-bg);
+  }
+  .section-title.plan-toggle.urgent-income {
+    color: var(--success) !important;
+    border-color: var(--success);
+    background: var(--success-bg);
+  }
+  .backup-bar {
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 14px;
+  }
+  .backup-bar .plan-toggle {
+    background: transparent;
+    border: none;
+    padding: 6px 0;
+    font-size: 0.85rem;
+    margin: 0;
+  }
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .card.weekend { background: var(--weekend); }
+  .card .tag {
+    font-size: 0.7rem;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1px 6px;
+    flex-shrink: 0;
+  }
+  .card .label { flex: 1; min-width: 140px; word-break: break-word; white-space: pre-wrap; }
+  .card .label.done { text-decoration: line-through; color: var(--muted); }
+  .card label.chk {
+    display: flex; align-items: center; gap: 4px;
+    font-size: 0.8rem; color: var(--muted); cursor: pointer;
+  }
+  .card button.del {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border: none;
+    border-radius: 6px;
+    padding: 6px 10px;
+    cursor: pointer;
+    font-size: 0.8rem;
+  }
+  .empty { color: var(--muted); font-size: 0.9rem; padding: 6px 0; }
+  .form-msg { color: var(--danger); font-size: 0.85rem; min-height: 1.1em; margin: -4px 0 8px; }
+  .form-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .form-row input, .form-row select {
+    flex: 1 1 120px;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    color: var(--text);
+    font-size: 0.9rem;
+    min-width: 0;
+  }
+  .form-row button.add {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    flex: 0 0 auto;
+  }
+  .filters { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .filters button {
+    padding: 6px 12px;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    color: var(--muted);
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .filters button.active { background: var(--accent-light); color: var(--accent); border-color: var(--accent); }
+  .totals {
+    background: var(--accent-light);
+    color: var(--accent);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.85rem;
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+  ::placeholder { color: var(--muted); opacity: 0.8; }
+
+  /* Календарь-пикер */
+  .date-field { position: relative; display: inline-flex; align-items: center; gap: 4px; flex: 1 1 160px; }
+  .date-field input[type="date"] { flex: 1; min-width: 0; }
+  .cal-btn {
+    background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; cursor: pointer; font-size: 1rem; color: var(--text); flex: 0 0 auto;
+  }
+  .cal-popup {
+    position: absolute; top: 110%; left: 0; z-index: 50;
+    background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.2); width: 230px; display: none;
+  }
+  .cal-popup.open { display: block; }
+  .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 600; color: var(--accent); }
+  .cal-nav-btn { background: none; border: none; cursor: pointer; font-size: 1rem; color: var(--accent); padding: 2px 8px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: 0.78rem; }
+  .cal-dow { color: var(--muted); font-weight: 600; padding: 2px 0; }
+  .cal-day { padding: 6px 0; border-radius: 6px; cursor: pointer; }
+  .cal-day:hover { background: var(--accent-light); }
+  .cal-day.today { border: 1px solid var(--accent); }
+  .cal-day.other-month { color: var(--muted); opacity: 0.5; }
+
+  /* Редактирование */
+  .edit-banner {
+    display: none; align-items: center; gap: 10px; background: var(--accent-light);
+    color: var(--accent); border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; font-size: 0.85rem;
+  }
+  .edit-banner.active { display: flex; }
+  .edit-banner button { background: none; border: 1px solid var(--accent); color: var(--accent); border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 0.8rem; }
+  button.edit-link { background: var(--accent-light); color: var(--accent); border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 0.8rem; }
+
+  /* Дни недели (галочки) */
+  .days-row { align-items: center; }
+  .days-row .day-chk {
+    display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px;
+    border: 1px solid var(--border); border-radius: 8px; background: var(--card-bg);
+    font-size: 0.85rem; cursor: pointer; user-select: none;
+  }
+  .days-row .day-chk input { margin: 0; }
+  .days-row button.quick {
+    background: var(--accent-light); color: var(--accent); border: none; border-radius: 8px;
+    padding: 7px 10px; cursor: pointer; font-size: 0.8rem;
+  }
+  .days-hint { width: 100%; font-size: 0.78rem; color: var(--muted); }
+
+  @media (max-width: 520px) {
+    header .header-actions > div { display: none; }
+    header .header-actions + div { padding-right: 96px; }
+  }
+
+  /* Дата в шапке - кнопка календаря на год */
+  header button.date-link {
+    background: none; border: none; color: white; padding: 0; cursor: pointer;
+    font: inherit; font-size: 0.85rem; text-decoration: underline; text-underline-offset: 3px;
+    opacity: 0.95; display: block; margin-top: 2px; text-align: left;
+  }
+  header button.date-link:hover { opacity: 1; }
+
+  /* Календарь на год */
+  .ycal-overlay {
+    position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.45);
+    display: flex; align-items: flex-start; justify-content: center;
+    padding: calc(16px + env(safe-area-inset-top, 0px)) 16px 16px; overflow-y: auto;
+  }
+  .ycal {
+    background: var(--card-bg); color: var(--text); border-radius: 12px; width: 100%; max-width: 980px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.3); overflow: clip;
+  }
+  .ycal-bar {
+    display: flex; align-items: center; gap: 8px; background: var(--accent); color: white; padding: 10px 12px;
+    position: sticky; top: 0; z-index: 2;
+  }
+  .ycal-bar h2 { flex: 1; margin: 0; text-align: center; font-size: 1.2rem; }
+  .ycal-bar button {
+    background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.45); color: white;
+    border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 0.85rem; white-space: nowrap;
+  }
+  .ycal-months {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; padding: 12px;
+  }
+  .ycal-month-title {
+    background: none; border: none; width: 100%; text-align: center; font-weight: 700; color: var(--accent);
+    cursor: pointer; padding: 2px 0 4px; font-size: 0.9rem; font-family: inherit;
+  }
+  .ycal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: 0.8rem; }
+  .ycal-dow { color: var(--muted); font-weight: 600; font-size: 0.7rem; padding: 2px 0; }
+  .ycal-dow.we, .ycal-day.we { color: var(--danger); }
+  .ycal-day {
+    padding: 5px 0; border-radius: 6px; cursor: pointer; border: none; background: none;
+    color: var(--text); font: inherit; font-size: 0.8rem;
+  }
+  .ycal-day:hover { background: var(--accent-light); }
+  .ycal-day.mark { background: var(--mark); font-weight: 700; }
+  .ycal-day.today { background: var(--accent); color: white; font-weight: 700; }
+  .ycal-info {
+    padding: 10px 14px 14px; font-size: 0.82rem; color: var(--muted); border-top: 1px solid var(--border);
+    white-space: pre-wrap; min-height: 2.6em;
+    position: sticky; bottom: 0; background: var(--card-bg);
+  }
+  .ycal-info.filled { color: var(--text); }
+  .confirm-box {
+    background: var(--accent-light); color: var(--text); border: 1px solid var(--accent); border-radius: 8px;
+    padding: 10px 12px; margin-bottom: 10px; font-size: 0.85rem; white-space: pre-wrap;
+  }
+  .confirm-box .form-row { margin: 8px 0 0; }
+  @media (max-width: 520px) {
+    .ycal-bar { flex-wrap: wrap; }
+    .ycal-bar h2 { order: -1; flex-basis: 100%; }
+  }
+
+  footer.app-footer {
+    max-width: 720px; margin: 0 auto; padding: 8px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+    display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    font-size: 0.72rem; color: var(--muted);
+  }
+
+  /* Печать */
+  @media print {
+    nav, .backup-bar, .form-row, .form-msg, .header-actions, button.del, button.edit-link,
+    label.chk, .edit-banner, .ycal-overlay { display: none !important; }
+    .tab { display: block !important; }
+    body { background: white; color: black; }
+    .card { border: 1px solid #ccc !important; background: white !important; color: black !important; break-inside: avoid; }
+    .section-title, .plan-toggle { break-inside: avoid; color: black !important; background: none !important; border: none !important; }
+  }
+</style>
+<script src="lib/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="header-actions" style="position:absolute; top:12px; right:14px;">
+    <button id="printBtn" style="background:rgba(255,255,255,0.2); border:1px solid rgba(255,255,255,0.5); color:white; border-radius:8px; padding:6px 10px; cursor:pointer; font-size:0.85rem;">🖨 Печать</button>
+    <div style="font-size:0.68rem; color:rgba(255,255,255,0.85); margin-top:4px; text-align:right;">Не сработало? Нажмите Ctrl+P (Cmd+P на Mac)</div>
+  </div>
+  <div style="display:flex; align-items:center; gap:12px;">
+    <svg width="34" height="34" viewBox="0 0 104 104" style="flex:0 0 auto;">
+      <circle cx="52" cy="52" r="50" fill="#ffffff" opacity="0.14"/>
+      <g stroke-linecap="round" fill="none">
+        <path d="M 18,66 Q 35,50 52,50 Q 69,50 86,34" stroke="#ffffff" stroke-width="4"/>
+        <path d="M 23,76 Q 38,62 52,62 Q 66,62 81,48" stroke="#ffffff" stroke-width="4" opacity="0.6"/>
+      </g>
+      <text x="52" y="48" text-anchor="middle" font-family="'Fraunces', serif" font-weight="600" font-size="26" fill="#ffffff">S</text>
+    </svg>
+    <div>
+      <h1 style="margin:0; font-family:'Fraunces', serif;">Ежедневник</h1>
+      <div style="font-family:'IBM Plex Mono', monospace; font-size:0.62rem; letter-spacing:2.5px; color:rgba(255,255,255,0.85); margin-top:1px;">S.A.P. · СПЕКТР</div>
+    </div>
+  </div>
+  <button type="button" class="date-link" id="todayHeader" title="Открыть календарь на год"></button>
+  <div class="date" id="syncStatus" style="margin-top:4px;">💾 Загрузка...</div>
+</header>
+
+<div class="ycal-overlay" id="ycalOverlay" hidden>
+  <div class="ycal" role="dialog" aria-modal="true" aria-label="Календарь на год">
+    <div class="ycal-bar">
+      <button type="button" id="ycalPrev"></button>
+      <h2 id="ycalTitle"></h2>
+      <button type="button" id="ycalToday">Сегодня</button>
+      <button type="button" id="ycalNext"></button>
+      <button type="button" id="ycalClose" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="ycal-months" id="ycalMonths"></div>
+    <div class="ycal-info" id="ycalInfo"></div>
+  </div>
+</div>
+
+<nav>
+  <button data-tab="today" class="active">Сегодня</button>
+  <button data-tab="anniv">Важные даты</button>
+  <button data-tab="plan">План</button>
+  <button data-tab="finance">Финансы</button>
+  <button data-tab="notes">Заметки</button>
+  <button data-tab="custom1" id="navCustom1">Вкладка 1</button>
+  <button data-tab="custom2" id="navCustom2">Вкладка 2</button>
+  <button data-tab="custom3" id="navCustom3">Вкладка 3</button>
+  <button data-tab="custom4" id="navCustom4">Вкладка 4</button>
+</nav>
+
+<div class="backup-bar">
+  <div class="section-title plan-toggle" id="backupToggle">▸ 🗄 Резервная копия (экспорт / восстановление)</div>
+  <div id="backupPanel" style="display:none; padding: 4px 4px 12px;">
+    <p style="font-size:0.8rem; color:var(--muted); margin:4px 0 10px; line-height:1.4;">
+      Скопируйте текст ниже и сохраните его в текстовый файл на своём устройстве (или в заметках) -
+      это резервная копия всех ваших данных. Чтобы восстановить их (например, в другом браузере или после очистки),
+      вставьте сохранённый текст в поле «Восстановление» и нажмите кнопку.
+    </p>
+    <div class="section-title" style="font-size:0.85rem; margin-top:0;">Экспорт - скопируйте этот текст</div>
+    <textarea id="backupExportArea" readonly rows="5" style="width:100%; font-family:monospace; font-size:0.72rem; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px;"></textarea>
+    <div class="form-row" style="margin-top:8px;">
+      <button class="add" id="backupCopyBtn">Скопировать в буфер обмена</button>
+      <button class="add" id="backupRefreshBtn">Обновить</button>
+    </div>
+    <div class="form-msg" id="backupCopyMsg"></div>
+
+    <div class="section-title" style="font-size:0.85rem; margin-top:18px;">Восстановление - вставьте текст сюда</div>
+    <textarea id="backupImportArea" rows="5" placeholder="Вставьте сюда ранее скопированный текст резервной копии" style="width:100%; font-family:monospace; font-size:0.72rem; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px;"></textarea>
+    <div class="form-row" style="margin-top:8px;">
+      <button class="add" id="backupRestoreBtn">Заменить всё этим</button>
+      <button class="add" id="backupMergeBtn">Объединить (добавить, не удаляя своё)</button>
+    </div>
+    <div class="form-msg" id="backupImportMsg"></div>
+
+    <div class="section-title" style="font-size:0.85rem; margin-top:22px;">Импорт важных дат из таблицы (Excel/CSV - например, от коллеги)</div>
+    <p style="font-size:0.78rem; color:var(--muted); margin:4px 0 8px; line-height:1.4;">
+      Попросите коллегу сделать таблицу со столбцами: <b>Название</b>, <b>Категория</b>
+      (необязательно; можно писать «День рождения», «Государственный праздник» и т.п.),
+      <b>День</b>, <b>Месяц</b> (числом или словом), <b>Напомнить за</b> (необязательно),
+      <b>Примечание</b>, <b>Адрес</b>, <b>Email</b>, <b>Телефон</b> - остальные столбцы необязательны.
+      Поддерживаются файлы .xlsx, .xls и .csv. Записи добавятся к уже имеющимся, ничего не удаляя.
+      Загружайте таблицы только от людей, которым доверяете.
+    </p>
+    <input type="file" id="importFileInput" accept=".xlsx,.xls,.csv" style="font-size:0.8rem;">
+    <div class="form-msg" id="importFileMsg"></div>
+  </div>
+</div>
+
+<main>
+
+  <!-- TODAY -->
+  <section class="tab active" id="tab-today">
+    <div id="todayContent"></div>
+    <div class="section-title">📝 Добавить дело на сегодня</div>
+    <div class="form-row">
+      <input type="text" id="newTaskInput" placeholder="Что нужно сделать сегодня?">
+      <button class="add" id="todayAddBtn">Добавить</button>
+    </div>
+  </section>
+
+  <!-- ANNIVERSARIES -->
+  <section class="tab" id="tab-anniv">
+    <div class="section-title">Новая важная дата</div>
+    <div class="edit-banner" id="annivEditBanner">
+      <span id="annivEditLabel"></span>
+      <button type="button" id="annivEditCancel">Отменить редактирование</button>
+    </div>
+    <div class="form-row">
+      <input type="text" id="annivTitle" placeholder="Название (например, День рождения Ани)">
+      <select id="annivCategory">
+        <option value="state">🏛 Государственный праздник</option>
+        <option value="corporate">🏢 Ведомственная/корпоративная дата</option>
+        <option value="birthday" selected>🎂 День рождения</option>
+        <option value="family">💍 Семейная дата</option>
+        <option value="special">🕯 Особая/памятная дата</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <select id="annivBindingType">
+        <option value="date">По числу</option>
+        <option value="weekday">По дню недели</option>
+      </select>
+      <input type="number" id="annivRemind" placeholder="Напомнить за (дн.)" min="0" max="60" value="7" style="flex:0 0 150px">
+    </div>
+    <div class="form-row" id="annivDateRow">
+      <input type="number" id="annivDay" placeholder="День" min="1" max="31" style="flex:0 0 80px">
+      <select id="annivMonth"></select>
+    </div>
+    <div class="form-row" id="annivWeekdayRow" style="display:none;">
+      <select id="annivOrdinal"></select>
+      <select id="annivWeekday"></select>
+      <select id="annivWeekdayMonth"></select>
+    </div>
+    <div class="form-row" id="annivBirthYearRow">
+      <input type="number" id="annivBirthYear" placeholder="Год рождения (необязательно)" min="1" max="2100" style="flex:0 0 240px">
+    </div>
+    <div class="form-row">
+      <input type="text" id="annivNote" placeholder="Примечание (необязательно)">
+    </div>
+    <div class="form-row">
+      <input type="text" id="annivAddress" placeholder="Адрес / место (необязательно)">
+      <input type="text" id="annivEmail" placeholder="Эл. почта (необязательно)">
+      <input type="text" id="annivPhone" placeholder="Телефон (необязательно)">
+    </div>
+    <div class="form-row">
+      <button class="add" id="annivAddBtn">Добавить</button>
+      <button class="add" id="ruHolBtn" type="button" style="background:var(--accent-light); color:var(--accent);">🇷🇺 Добавить праздники России</button>
+    </div>
+    <div class="confirm-box" id="ruHolPanel" hidden>
+      <div id="ruHolText"></div>
+      <div class="form-row">
+        <button class="add" id="ruHolOk" type="button">Добавить</button>
+        <button class="add" id="ruHolCancel" type="button" style="background:var(--card-bg); color:var(--accent); border:1px solid var(--accent);">Отмена</button>
+      </div>
+    </div>
+    <div class="form-msg" id="annivMsg"></div>
+    <div id="annivContent"></div>
+  </section>
+
+  <!-- PLAN -->
+  <section class="tab" id="tab-plan">
+    <div class="section-title">Новый пункт плана</div>
+    <div class="edit-banner" id="planEditBanner">
+      <span id="planEditLabel"></span>
+      <button type="button" id="planEditCancel">Отменить редактирование</button>
+    </div>
+    <div class="form-row">
+      <input type="text" id="planTitle" placeholder="Название (например, Передать показания счётчиков)">
+    </div>
+    <div class="form-row">
+      <div class="date-field" id="planDateField">
+        <input type="date" id="planDate">
+        <button type="button" class="cal-btn" id="planDateCalBtn">📅</button>
+        <div class="cal-popup" id="planDateCalPopup"></div>
+      </div>
+      <select id="planScope">
+        <option value="once">Разово (на дату)</option>
+        <option value="days">По дням недели</option>
+        <option value="monthly">Ежемесячно</option>
+        <option value="quarterly">Раз в квартал</option>
+        <option value="semiannual">Раз в полгода</option>
+        <option value="yearly">Ежегодно</option>
+      </select>
+    </div>
+    <div class="form-row" id="planBindingRow" style="display:none;">
+      <select id="planBindingType">
+        <option value="date">По числу</option>
+        <option value="weekday">По дню недели</option>
+      </select>
+      <select id="planOrdinal" style="display:none;"></select>
+      <select id="planWeekday" style="display:none;"></select>
+      <select id="planWeekdayMonth" style="display:none;"></select>
+    </div>
+    <div class="form-row days-row" id="planDaysRow" style="display:none;">
+      <span id="planDaysBoxes" style="display:contents;"></span>
+      <button type="button" class="quick" data-days="0,1,2,3,4,5,6">Все дни</button>
+      <button type="button" class="quick" data-days="0,1,2,3,4">Будни</button>
+      <button type="button" class="quick" data-days="5,6">Выходные</button>
+      <div class="days-hint">Отметьте нужные дни. Все семь - каждый день. Дата выше - с какого дня начать.</div>
+    </div>
+    <div class="form-row">
+      <input type="number" id="planRemind" placeholder="Напомнить за (дн.)" min="0" max="90" value="3" style="flex:0 0 160px">
+      <button class="add" id="planAddBtn">Добавить</button>
+    </div>
+    <div class="form-msg" id="planMsg"></div>
+    <div id="planContent"></div>
+  </section>
+
+  <!-- FINANCE -->
+  <section class="tab" id="tab-finance">
+    <div class="section-title">Новая запись</div>
+    <div class="edit-banner" id="finEditBanner">
+      <span id="finEditLabel"></span>
+      <button type="button" id="finEditCancel">Отменить редактирование</button>
+    </div>
+    <div class="form-row">
+      <div class="date-field" id="finDateField">
+        <input type="date" id="finDate">
+        <button type="button" class="cal-btn" id="finDateCalBtn">📅</button>
+        <div class="cal-popup" id="finDateCalPopup"></div>
+      </div>
+      <select id="finKind">
+        <option>Доход</option>
+        <option>Расход</option>
+      </select>
+      <select id="finPlanned">
+        <option value="planned">Плановое</option>
+        <option value="unplanned">Внеплановое</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <select id="finScope">
+        <option value="once">Разово</option>
+        <option value="days">По дням недели</option>
+        <option value="monthly">Ежемесячно</option>
+        <option value="quarterly">Раз в квартал</option>
+        <option value="semiannual">Раз в полгода</option>
+        <option value="yearly">Ежегодно</option>
+      </select>
+      <input type="number" id="finRemind" placeholder="Напомнить за (дн.)" min="0" max="90" value="3" style="flex:0 0 160px">
+    </div>
+    <div class="form-row" id="finBindingRow" style="display:none;">
+      <select id="finBindingType">
+        <option value="date">По числу</option>
+        <option value="weekday">По дню недели</option>
+      </select>
+      <select id="finOrdinal" style="display:none;"></select>
+      <select id="finWeekday" style="display:none;"></select>
+      <select id="finWeekdayMonth" style="display:none;"></select>
+    </div>
+    <div class="form-row days-row" id="finDaysRow" style="display:none;">
+      <span id="finDaysBoxes" style="display:contents;"></span>
+      <button type="button" class="quick" data-days="0,1,2,3,4,5,6">Все дни</button>
+      <button type="button" class="quick" data-days="0,1,2,3,4">Будни</button>
+      <button type="button" class="quick" data-days="5,6">Выходные</button>
+      <div class="days-hint">Отметьте нужные дни. Все семь - каждый день. Дата выше - с какого дня начать.</div>
+    </div>
+    <div class="form-row">
+      <input type="number" id="finAmount" placeholder="Сумма" step="0.01">
+      <input type="text" id="finDesc" placeholder="Описание">
+      <button class="add" id="finAddBtn">Добавить</button>
+    </div>
+    <div class="form-msg" id="finMsg"></div>
+    <div class="totals" id="finTotals"></div>
+    <div id="finContent"></div>
+  </section>
+
+  <!-- NOTES -->
+  <section class="tab" id="tab-notes">
+    <div class="section-title">Новая заметка</div>
+    <div class="edit-banner" id="noteEditBanner">
+      <span id="noteEditLabel"></span>
+      <button type="button" id="noteEditCancel">Отменить редактирование</button>
+    </div>
+    <div class="form-row">
+      <textarea id="noteText" rows="3" placeholder="Например: посмотреть тот фильм, позвонить Ивану, возможные покупки на потом..." style="width:100%; font-family:inherit; font-size:0.9rem; padding:10px; border-radius:8px; border:1px solid var(--border); background:var(--card-bg); color:var(--text); resize:vertical;"></textarea>
+    </div>
+    <div class="form-row">
+      <button class="add" id="noteAddBtn">Добавить заметку</button>
+    </div>
+    <div class="form-msg" id="noteMsg"></div>
+    <div id="noteContent"></div>
+  </section>
+
+  <!-- CUSTOM TABS 1-4 (built dynamically by buildCustomTabs()) -->
+
+</main>
+
+<footer class="app-footer">
+  <span>© 2026 Александр Шилов. Все права защищены. Копирование и переделка без разрешения автора запрещены.</span>
+  <span>V8</span>
+</footer>
+
+<script>
+const MONTHS = ["", "Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+const WEEKDAYS = ["Воскресенье","Понедельник","Вторник","Среда","Четверг","Пятница","Суббота"];
+const STORAGE_KEY = "dnevnik_data_v1";
+
+function defaultCustomTabs() {
+  return [1, 2, 3, 4].map(i => ({ id: i, name: "", active: false, items: [] }));
+}
+function normalizeCustomTabs(list) {
+  const base = defaultCustomTabs();
+  if (!Array.isArray(list)) return base;
+  return base.map((def, idx) => {
+    const src = list[idx];
+    if (!src || typeof src !== "object") return def;
+    return {
+      id: def.id,
+      name: typeof src.name === "string" ? src.name : "",
+      active: !!src.active,
+      items: Array.isArray(src.items) ? src.items.map(it => ({
+        id: it.id,
+        desc: typeof it.desc === "string" ? it.desc : "",
+        amount: typeof it.amount === "number" ? it.amount : parseFloat(it.amount) || 0
+      })) : []
+    };
+  });
+}
+function normalize(d) {
+  return {
+    anniversaries: Array.isArray(d && d.anniversaries) ? d.anniversaries : [],
+    events: Array.isArray(d && d.events) ? d.events.map(migrateEvent) : [],
+    tasks: Array.isArray(d && d.tasks) ? d.tasks : [],
+    finance: Array.isArray(d && d.finance) ? d.finance.map(f => (f && f.planned) ? migrateEvent(f) : f) : [],
+    notes: Array.isArray(d && d.notes) ? d.notes : [],
+    customTabs: normalizeCustomTabs(d && d.customTabs),
+    nextId: (d && d.nextId) || 1,
+    rev: (d && typeof d.rev === "number") ? d.rev : 0
+  };
+}
+function loadLocal() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return normalize(JSON.parse(raw));
+  } catch (e) { console.error("Storage read error", e); }
+  return normalize(null);
+}
+let data = loadLocal();
+function newId() { return data.nextId++; }
+
+// ---------- Сохранение (локально, в этом браузере) ----------
+let syncStatusEl = null;
+
+function setSyncStatus(text) {
+  if (syncStatusEl) syncStatusEl.textContent = text;
+}
+
+function countItems(d) {
+  const customItems = (d.customTabs || []).reduce((s, t) => s + (t.items?.length || 0), 0);
+  return (d.anniversaries?.length || 0) + (d.events?.length || 0) +
+         (d.tasks?.length || 0) + (d.finance?.length || 0) + (d.notes?.length || 0) + customItems;
+}
+
+function persist() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    setSyncStatus("💾 Сохранено на этом устройстве.");
+  } catch (e) {
+    console.error("Storage write error", e);
+    setSyncStatus("⚠ Не удалось сохранить - проверьте настройки браузера (режим инкогнито и т.п.).");
+  }
+}
+
+function todayISO() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+function fmtDate(iso) {
+  const [y,m,d] = iso.split("-");
+  return `${d}.${m}.${y}`;
+}
+
+// ---------- Tabs ----------
+document.querySelectorAll("nav button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+  });
+});
+
+// ---------- Row builder ----------
+function row({label, tag, done, onToggle, onDelete, weekend, noCheckbox, onEdit}) {
+  const div = document.createElement("div");
+  div.className = "card" + (weekend ? " weekend" : "");
+  if (tag) {
+    const t = document.createElement("span");
+    t.className = "tag"; t.textContent = tag;
+    div.appendChild(t);
+  }
+  const lbl = document.createElement("span");
+  lbl.className = "label" + (done ? " done" : "");
+  lbl.textContent = label;
+  div.appendChild(lbl);
+
+  if (!noCheckbox) {
+    const chkLabel = document.createElement("label");
+    chkLabel.className = "chk";
+    const chk = document.createElement("input");
+    chk.type = "checkbox";
+    chk.checked = !!done;
+    chk.onchange = () => onToggle(chk.checked);
+    chkLabel.appendChild(chk);
+    chkLabel.appendChild(document.createTextNode("Выполнено"));
+    div.appendChild(chkLabel);
+  }
+
+  if (onEdit) {
+    const editBtn = document.createElement("button");
+    editBtn.className = "edit-link";
+    editBtn.textContent = "✏️ Изменить";
+    editBtn.onclick = onEdit;
+    div.appendChild(editBtn);
+  }
+
+  const delBtn = document.createElement("button");
+  delBtn.className = "del";
+  delBtn.textContent = "Удалить";
+  delBtn.onclick = onDelete;
+  div.appendChild(delBtn);
+
+  return div;
+}
+function emptyMsg(text) {
+  const p = document.createElement("div");
+  p.className = "empty";
+  p.textContent = text;
+  return p;
+}
+function sectionTitle(text) {
+  const h = document.createElement("div");
+  h.className = "section-title";
+  h.textContent = text;
+  return h;
+}
+
+function fmtDateShort(iso) {
+  const [y,m,d] = iso.split("-");
+  return `${d}.${m}`;
+}
+
+function daysWord(n) {
+  const n10 = n % 10, n100 = n % 100;
+  if (n100 >= 11 && n100 <= 14) return "дней";
+  if (n10 === 1) return "день";
+  if (n10 >= 2 && n10 <= 4) return "дня";
+  return "дней";
+}
+
+function inDays(n) {
+  return n === 1 ? "завтра" : `через ${n} ${daysWord(n)}`;
+}
+
+// Следующее наступление даты (в этом году, либо в следующем, если уже прошла).
+function nextOccurrence(a, todayMidnight) {
+  if (a.binding === "weekday") {
+    let d = nthWeekdayOfMonth(todayMidnight.getFullYear(), a.weekdayMonth, a.weekday, a.weekOrdinal);
+    if (d < todayMidnight) d = nthWeekdayOfMonth(todayMidnight.getFullYear() + 1, a.weekdayMonth, a.weekday, a.weekOrdinal);
+    return d;
+  }
+  let d = new Date(todayMidnight.getFullYear(), a.month - 1, a.day);
+  if (d < todayMidnight) d = new Date(todayMidnight.getFullYear() + 1, a.month - 1, a.day);
+  return d;
+}
+function getUpcomingAnniversaries(todayMidnight) {
+  return data.anniversaries
+    .map(a => {
+      const next = nextOccurrence(a, todayMidnight);
+      const days = Math.round((next - todayMidnight) / 86400000);
+      let remind = a.remindDays ?? 7;
+      if (annivIsJubilee(a, next.getFullYear())) remind = Math.max(remind, JUBILEE_REMIND_DAYS); // к юбилею готовиться дольше
+      return { a, days, remind };
+    })
+    .filter(x => x.days > 0 && x.days <= x.remind)
+    .sort((x, y) => x.days - y.days);
+}
+
+// ---------- План: типы повторения ----------
+const RECUR_LABELS = {
+  once: "На дату", daily: "Ежедневно", weekly: "Еженедельно", days: "По дням недели", monthly: "Ежемесячно",
+  quarterly: "Раз в квартал", semiannual: "Раз в полгода", yearly: "Ежегодно"
+};
+const RECUR_DEFAULT_REMIND = {
+  once: 3, daily: 1, weekly: 2, days: 0, monthly: 5, quarterly: 7, semiannual: 10, yearly: 14
+};
+const DAY_SHORT = ["пн","вт","ср","чт","пт","сб","вс"];
+
+// Первый день начиная с start (включительно), чей день недели (0=Пн..6=Вс) отмечен в days.
+function nextSelectedDay(start, days) {
+  let d = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  for (let i = 0; i < 7; i++) {
+    if (days.includes((d.getDay() + 6) % 7)) return d;
+    d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+  }
+  return start;
+}
+function daysLabel(days) {
+  const s = [...days].sort((a, b) => a - b).join(",");
+  if (days.length === 7) return "каждый день";
+  if (s === "0,1,2,3,4") return "по будням";
+  if (s === "5,6") return "по выходным";
+  return "по " + [...days].sort((a, b) => a - b).map(d => DAY_SHORT[d]).join(", ");
+}
+// Старые «ежедневно»/«еженедельно» в Плане -> «по дням недели» с галочками.
+function migrateEvent(e) {
+  if (!e || typeof e !== "object") return e;
+  if (e.recurrence === "days") {
+    const days = Array.isArray(e.days) ? e.days.filter(d => Number.isInteger(d) && d >= 0 && d <= 6) : [];
+    e.days = days.length ? [...new Set(days)].sort((a, b) => a - b) : [0,1,2,3,4,5,6];
+    return e;
+  }
+  if (e.recurrence === "daily") {
+    e.days = [0,1,2,3,4,5,6];
+    if (e.remindDays === 1) e.remindDays = 0;
+  } else if (e.recurrence === "weekly") {
+    e.days = [e.binding === "weekday" && Number.isInteger(e.weekday) ? e.weekday : (isoToDate(e.date).getDay() + 6) % 7];
+  } else {
+    return e;
+  }
+  e.recurrence = "days";
+  e.binding = "date";
+  e.done = false;
+  delete e.weekday; delete e.weekOrdinal; delete e.weekdayMonth; delete e.originalDate;
+  return e;
+}
+function isoToDate(iso) {
+  const [y,m,d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+function isoFromDate(d) {
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+
+// ---------- Мини-календарь для полей даты ----------
+function createDatePicker(inputId, btnId, popupId) {
+  const input = document.getElementById(inputId);
+  const btn = document.getElementById(btnId);
+  const popup = document.getElementById(popupId);
+  let viewYear, viewMonth; // viewMonth: 0-11
+
+  function render() {
+    const first = new Date(viewYear, viewMonth, 1);
+    const startWeekday = (first.getDay() + 6) % 7; // Пн=0
+    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+    const daysInPrevMonth = new Date(viewYear, viewMonth, 0).getDate();
+    const todayStr = todayISO();
+
+    let html = `<div class="cal-header">
+      <button type="button" class="cal-nav-btn" data-nav="-1">‹</button>
+      <span>${MONTHS[viewMonth+1]} ${viewYear}</span>
+      <button type="button" class="cal-nav-btn" data-nav="1">›</button>
+    </div><div class="cal-grid">`;
+    ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].forEach(d => html += `<div class="cal-dow">${d}</div>`);
+
+    for (let i = startWeekday; i > 0; i--) {
+      html += `<div class="cal-day other-month">${daysInPrevMonth - i + 1}</div>`;
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const iso = `${viewYear}-${String(viewMonth+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+      const cls = ["cal-day"];
+      if (iso === todayStr) cls.push("today");
+      html += `<div class="${cls.join(" ")}" data-iso="${iso}">${d}</div>`;
+    }
+    const totalCells = startWeekday + daysInMonth;
+    const trailing = (7 - (totalCells % 7)) % 7;
+    for (let d = 1; d <= trailing; d++) {
+      html += `<div class="cal-day other-month">${d}</div>`;
+    }
+    html += `</div>`;
+    popup.innerHTML = html;
+
+    popup.querySelectorAll(".cal-nav-btn").forEach(b => {
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        viewMonth += parseInt(b.dataset.nav, 10);
+        if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+        if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+        render();
+      });
+    });
+    popup.querySelectorAll(".cal-day[data-iso]").forEach(cell => {
+      cell.addEventListener("click", (e) => {
+        e.stopPropagation();
+        input.value = cell.dataset.iso;
+        popup.classList.remove("open");
+      });
+    });
+  }
+
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const base = input.value ? isoToDate(input.value) : new Date();
+    viewYear = base.getFullYear();
+    viewMonth = base.getMonth();
+    render();
+    popup.classList.toggle("open");
+  });
+
+  document.addEventListener("click", (e) => {
+    if (popup.classList.contains("open") && !popup.contains(e.target) && e.target !== btn) {
+      popup.classList.remove("open");
+    }
+  });
+}
+function daysBetweenIso(a, b) {
+  return Math.round((isoToDate(b) - isoToDate(a)) / 86400000);
+}
+// Сдвигает дату пункта плана на следующий цикл после отметки "Выполнено".
+function advancePlanDate(iso, recurrence) {
+  const d = isoToDate(iso);
+  switch (recurrence) {
+    case "daily": d.setDate(d.getDate() + 1); break;
+    case "weekly": d.setDate(d.getDate() + 7); break;
+    case "monthly": d.setMonth(d.getMonth() + 1); break;
+    case "quarterly": d.setMonth(d.getMonth() + 3); break;
+    case "semiannual": d.setMonth(d.getMonth() + 6); break;
+    case "yearly": d.setFullYear(d.getFullYear() + 1); break;
+    default: return iso; // once - не сдвигается
+  }
+  return isoFromDate(d);
+}
+
+// ---------- Привязка "по дню недели" (2-й вторник, последняя среда мая и т.п.) ----------
+const WEEKDAY_LABELS = ["Понедельник","Вторник","Среда","Четверг","Пятница","Суббота","Воскресенье"];
+const WEEKDAY_GENDER = ["m","m","f","m","f","f","n"];
+const WEEKDAY_NOM = ["понедельник","вторник","среда","четверг","пятница","суббота","воскресенье"];
+const WEEKDAY_ACC = ["понедельник","вторник","среду","четверг","пятницу","субботу","воскресенье"];
+const ORDINAL_OPTIONS = [
+  {value:"1", label:"Первый"}, {value:"2", label:"Второй"},
+  {value:"3", label:"Третий"}, {value:"4", label:"Четвёртый"},
+  {value:"-1", label:"Последний"}
+];
+const ORDINAL_FORMS = {
+  "1": {m:"первый", f:"первая", n:"первое"},
+  "2": {m:"второй", f:"вторая", n:"второе"},
+  "3": {m:"третий", f:"третья", n:"третье"},
+  "4": {m:"четвёртый", f:"четвёртая", n:"четвёртое"},
+  "-1": {m:"последний", f:"последняя", n:"последнее"}
+};
+const MONTHS_GENITIVE = ["", "января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+
+function jsWeekday(date) { return (date.getDay() + 6) % 7; } // 0=Пн..6=Вс
+
+// Возвращает Date для N-го (или последнего) дня недели в месяце month1 (1-12) года year.
+function nthWeekdayOfMonth(year, month1, weekday, ordinal) {
+  if (ordinal === -1) {
+    let d = new Date(year, month1, 0); // последний день месяца month1
+    while (jsWeekday(d) !== weekday) d = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
+    return d;
+  }
+  const first = new Date(year, month1 - 1, 1);
+  const diff = (weekday - jsWeekday(first) + 7) % 7;
+  const day = 1 + diff + (ordinal - 1) * 7;
+  return new Date(year, month1 - 1, day);
+}
+
+function nextWeeklyWeekday(fromDate, weekday) {
+  let d = new Date(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate());
+  while (jsWeekday(d) !== weekday) d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+  return d;
+}
+
+// Начальная дата при создании записи с привязкой "по дню недели" - ближайшее подходящее число, не в прошлом.
+function computeInitialWeekdayDate(recurrence, weekday, ordinal, month1) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  if (recurrence === "weekly") {
+    return isoFromDate(nextWeeklyWeekday(today, weekday));
+  }
+  if (recurrence === "monthly") {
+    let y = today.getFullYear(), m = today.getMonth() + 1;
+    let d = nthWeekdayOfMonth(y, m, weekday, ordinal);
+    if (d < today) {
+      m += 1; if (m > 12) { m = 1; y += 1; }
+      d = nthWeekdayOfMonth(y, m, weekday, ordinal);
+    }
+    return isoFromDate(d);
+  }
+  if (recurrence === "yearly") {
+    let y = today.getFullYear();
+    let d = nthWeekdayOfMonth(y, month1, weekday, ordinal);
+    if (d < today) d = nthWeekdayOfMonth(y + 1, month1, weekday, ordinal);
+    return isoFromDate(d);
+  }
+  return todayISO();
+}
+
+// Сдвигает дату вперёд с учётом привязки по дню недели (иначе - обычная advancePlanDate).
+function advanceItemDate(item) {
+  if (item.recurrence === "days") {
+    // следующий отмеченный день после сегодняшнего - пропуски не копятся
+    const today = isoToDate(todayISO());
+    const cur = isoToDate(item.date);
+    const base = cur > today ? cur : today;
+    return isoFromDate(nextSelectedDay(new Date(base.getFullYear(), base.getMonth(), base.getDate() + 1), item.days));
+  }
+  if (item.binding === "weekday") {
+    const d = isoToDate(item.date);
+    if (item.recurrence === "weekly") {
+      return isoFromDate(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7));
+    }
+    if (item.recurrence === "monthly") {
+      let y = d.getFullYear(), m = d.getMonth() + 1 + 1;
+      if (m > 12) { m = 1; y += 1; }
+      return isoFromDate(nthWeekdayOfMonth(y, m, item.weekday, item.weekOrdinal));
+    }
+    if (item.recurrence === "yearly") {
+      return isoFromDate(nthWeekdayOfMonth(d.getFullYear() + 1, item.weekdayMonth, item.weekday, item.weekOrdinal));
+    }
+  }
+  return advancePlanDate(item.date, item.recurrence);
+}
+
+// Текстовое описание привязки, например "второе воскресенье месяца" или "последняя среда мая".
+function weekdayBindingLabel(item) {
+  const gender = WEEKDAY_GENDER[item.weekday];
+  if (item.recurrence === "weekly") {
+    const every = {m:"каждый", f:"каждую", n:"каждое"}[gender];
+    return `${every} ${WEEKDAY_ACC[item.weekday]}`;
+  }
+  const ord = ORDINAL_FORMS[String(item.weekOrdinal)];
+  const ordForm = ord ? ord[gender] : "";
+  if (item.recurrence === "monthly") return `${ordForm} ${WEEKDAY_NOM[item.weekday]} месяца`;
+  if (item.recurrence === "yearly") return `${ordForm} ${WEEKDAY_NOM[item.weekday]} ${MONTHS_GENITIVE[item.weekdayMonth]}`;
+  return "";
+}
+function onPlanEventDone(eventId, checked) {
+  const e = data.events.find(x => x.id === eventId);
+  if (!e) return;
+  const recurrence = e.recurrence || "once";
+  if (recurrence === "once") {
+    e.done = checked;
+  } else if (checked) {
+    // Повторяющийся пункт: отмечаем текущий цикл и сразу переносим на следующий.
+    e.date = advanceItemDate(e);
+    delete e.originalDate;
+    e.done = false;
+  }
+  persist();
+  renderAll();
+}
+function getUpcomingPlans(iso) {
+  return data.events
+    .filter(e => e.date > iso)
+    .map(e => ({ e, days: daysBetweenIso(iso, e.date) }))
+    .filter(x => x.days <= (x.e.remindDays ?? RECUR_DEFAULT_REMIND[x.e.recurrence || "once"]))
+    .sort((a,b) => a.days - b.days);
+}
+
+// Переносит невыполненные дела на сегодняшний день, сохраняя исходную дату в
+// originalDate. Разовые пункты плана и разовые ПЛАНОВЫЕ финансовые записи
+// переносятся так же; повторяющиеся пункты и внеплановые финансовые записи
+// НЕ переносятся автоматически - повторяющиеся остаются с датой очередного
+// срока (пока не отметят выполненными), а внеплановые - это уже свершившийся
+// факт на своей дате.
+function rolloverOverdue() {
+  const iso = todayISO();
+  let changed = false;
+  data.tasks.forEach(item => {
+    if (!item.done && item.date < iso) {
+      if (!item.originalDate) item.originalDate = item.date;
+      item.date = iso;
+      changed = true;
+    }
+  });
+  data.events.forEach(item => {
+    if ((item.recurrence || "once") === "once" && !item.done && item.date < iso) {
+      if (!item.originalDate) item.originalDate = item.date;
+      item.date = iso;
+      changed = true;
+    } else if (item.recurrence === "days" && item.date < iso) {
+      // пропущенный день не копится: ставим ближайший отмеченный день
+      item.date = isoFromDate(nextSelectedDay(isoToDate(iso), item.days));
+      changed = true;
+    }
+  });
+  data.finance.forEach(item => {
+    if (item.planned && (item.recurrence || "once") === "once" && !item.done && item.date < iso) {
+      if (!item.originalDate) item.originalDate = item.date;
+      item.date = iso;
+      changed = true;
+    } else if (item.planned && item.recurrence === "days" && item.date < iso) {
+      // как в Плане: пропущенный день не копится
+      item.date = isoFromDate(nextSelectedDay(isoToDate(iso), item.days));
+      changed = true;
+    }
+  });
+  if (changed) persist();
+}
+
+function renderToday() {
+  const container = document.getElementById("todayContent");
+  container.innerHTML = "";
+  const today = new Date();
+  const iso = todayISO();
+
+  const todayMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const anniv = data.anniversaries.filter(a => {
+    if (a.binding === "weekday") {
+      const d = nthWeekdayOfMonth(today.getFullYear(), a.weekdayMonth, a.weekday, a.weekOrdinal);
+      return isoFromDate(d) === iso;
+    }
+    return a.day === today.getDate() && a.month === today.getMonth()+1;
+  });
+  const plannedToday = data.events.filter(e => {
+    if ((e.recurrence || "once") === "once") return e.date === iso;
+    return e.date <= iso && !e.done; // повторяющиеся: показываем, пока не отметят выполненным
+  });
+  const todayTasks = data.tasks.filter(t => t.date === iso);
+  const todayFinance = data.finance.filter(f => {
+    if (!f.planned) return f.date === iso;
+    if ((f.recurrence || "once") === "once") return f.date === iso;
+    return f.date <= iso && !f.done;
+  });
+
+  const rolledSuffix = item => (item.originalDate && item.originalDate !== iso)
+    ? ` (перенесено с ${fmtDateShort(item.originalDate)})` : "";
+
+  if (anniv.length) {
+    container.appendChild(sectionTitle("🎉 Важные даты сегодня"));
+    anniv.forEach(a => {
+      const catTag = ANNIV_CATEGORY_LABELS[a.category || "birthday"].replace(/^\S+\s/, ""); // без эмодзи
+      const ageSuffix = annivAgeSuffix(a, today.getFullYear());
+      container.appendChild(row({
+        label: (a.title + ageSuffix + (a.note ? ` (${a.note})` : "")) + annivContactSuffix(a),
+        tag: catTag,
+        noCheckbox: true,
+        onDelete: () => { data.anniversaries = data.anniversaries.filter(x => x.id !== a.id); persist(); renderAll(); }
+      }));
+    });
+  }
+
+  const upcoming = getUpcomingAnniversaries(todayMidnight);
+  if (upcoming.length) {
+    container.appendChild(sectionTitle("🔔 Скоро - важные даты"));
+    upcoming.forEach(({a, days}) => {
+      const catTag = ANNIV_CATEGORY_LABELS[a.category || "birthday"].replace(/^\S+\s/, "");
+      const dateLabel = a.binding === "weekday"
+        ? weekdayBindingLabel({recurrence:"yearly", weekday:a.weekday, weekOrdinal:a.weekOrdinal, weekdayMonth:a.weekdayMonth})
+        : `${String(a.day).padStart(2,"0")}.${String(a.month).padStart(2,"0")}`;
+      const occurrenceYear = nextOccurrence(a, todayMidnight).getFullYear();
+      const ageSuffix = annivAgeSuffix(a, occurrenceYear);
+      const label = `${dateLabel} - ${a.title}${ageSuffix}` +
+        (a.note ? ` (${a.note})` : "") + ` - ${inDays(days)}` + annivContactSuffix(a);
+      container.appendChild(row({
+        label, tag: catTag, noCheckbox: true,
+        onDelete: () => { data.anniversaries = data.anniversaries.filter(x => x.id !== a.id); persist(); renderAll(); }
+      }));
+    });
+  }
+
+  if (plannedToday.length) {
+    container.appendChild(sectionTitle("📌 Запланировано на сегодня"));
+    plannedToday.forEach(e => container.appendChild(planRow(e, iso)));
+  }
+
+  const upcomingPlans = getUpcomingPlans(iso);
+  if (upcomingPlans.length) {
+    container.appendChild(sectionTitle("🔔 Скоро по плану"));
+    upcomingPlans.forEach(({e, days}) => {
+      const label = `${fmtDate(e.date)} - ${e.title} [${RECUR_LABELS[e.recurrence || "once"]}] - ${inDays(days)}`;
+      container.appendChild(row({
+        label, done: e.done,
+        onToggle: v => onPlanEventDone(e.id, v),
+        onDelete: () => { data.events = data.events.filter(x => x.id !== e.id); persist(); renderAll(); }
+      }));
+    });
+  }
+
+  container.appendChild(sectionTitle("📝 Дела на сегодня"));
+  if (todayTasks.length) {
+    todayTasks.forEach(t => {
+      container.appendChild(row({
+        label: t.title + rolledSuffix(t), tag: "Дело", done: t.done,
+        onToggle: v => { t.done = v; persist(); renderAll(); },
+        onDelete: () => { data.tasks = data.tasks.filter(x => x.id !== t.id); persist(); renderAll(); }
+      }));
+    });
+  } else {
+    container.appendChild(emptyMsg("Пока нет записей - добавьте ниже."));
+  }
+
+  if (todayFinance.length) {
+    container.appendChild(sectionTitle("💰 Доходы и расходы сегодня"));
+    todayFinance.forEach(f => container.appendChild(financeRow(f, iso)));
+  }
+
+  const upcomingFinance = getUpcomingFinance(iso);
+  if (upcomingFinance.length) {
+    container.appendChild(sectionTitle("🔔 Скоро - доходы/расходы"));
+    upcomingFinance.forEach(({f, days}) => {
+      const label = `${fmtDate(f.date)} - ${f.kind}: ${f.amount.toFixed(2)} (${f.desc}) [${RECUR_LABELS[f.recurrence || "once"]}] - ${inDays(days)}`;
+      container.appendChild(row({
+        label, done: f.done,
+        onToggle: v => onFinanceItemDone(f.id, v),
+        onDelete: () => { data.finance = data.finance.filter(x => x.id !== f.id); persist(); renderAll(); }
+      }));
+    });
+  }
+}
+function addTodayTask() {
+  const input = document.getElementById("newTaskInput");
+  const text = input.value.trim();
+  if (!text) return;
+  data.tasks.push({ id: newId(), title: text, date: todayISO(), done: false });
+  persist();
+  input.value = "";
+  renderAll();
+}
+
+// ---------- ВАЖНЫЕ ДАТЫ ----------
+const ANNIV_CATEGORY_LABELS = {
+  state: "🏛 Государственные праздники",
+  corporate: "🏢 Ведомственные и корпоративные даты",
+  birthday: "🎂 Дни рождения",
+  family: "💍 Семейные даты",
+  special: "🕯 Особые и памятные даты"
+};
+const ANNIV_CATEGORY_ORDER = ["state", "corporate", "birthday", "family", "special"];
+const ANNIV_CONTACT_CATEGORIES = ["corporate", "birthday"]; // где обычно нужны контакты
+
+function initAnnivMonthSelect() {
+  const sel = document.getElementById("annivMonth");
+  sel.innerHTML = "";
+  for (let m = 1; m <= 12; m++) {
+    const opt = document.createElement("option");
+    opt.value = m; opt.textContent = MONTHS[m];
+    sel.appendChild(opt);
+  }
+}
+
+// ---------- Заполнение списков для привязки "по дню недели" ----------
+function populateWeekdaySelects(prefix) {
+  const wdSel = document.getElementById(prefix + "Weekday");
+  if (wdSel) {
+    WEEKDAY_LABELS.forEach((label, idx) => {
+      const opt = document.createElement("option");
+      opt.value = idx; opt.textContent = label;
+      wdSel.appendChild(opt);
+    });
+  }
+  const ordSel = document.getElementById(prefix + "Ordinal");
+  if (ordSel) {
+    ORDINAL_OPTIONS.forEach(o => {
+      const opt = document.createElement("option");
+      opt.value = o.value; opt.textContent = o.label;
+      ordSel.appendChild(opt);
+    });
+  }
+  const monthSel = document.getElementById(prefix + "WeekdayMonth");
+  if (monthSel) {
+    for (let m = 1; m <= 12; m++) {
+      const opt = document.createElement("option");
+      opt.value = m; opt.textContent = MONTHS[m];
+      monthSel.appendChild(opt);
+    }
+  }
+}
+
+function initPlanDays() {
+  const box = document.getElementById("planDaysBoxes");
+  DAY_SHORT.forEach((name, idx) => {
+    const lbl = document.createElement("label");
+    lbl.className = "day-chk";
+    const chk = document.createElement("input");
+    chk.type = "checkbox"; chk.value = idx; chk.checked = true; chk.className = "plan-day";
+    lbl.appendChild(chk);
+    lbl.appendChild(document.createTextNode(name.charAt(0).toUpperCase() + name.slice(1)));
+    box.appendChild(lbl);
+  });
+  document.querySelectorAll("#planDaysRow button.quick").forEach(b => {
+    b.addEventListener("click", () => setPlanDays(b.dataset.days.split(",").map(Number)));
+  });
+}
+// Галочки дней недели в Финансах - так же, как в Плане
+function initFinDays() {
+  const box = document.getElementById("finDaysBoxes");
+  DAY_SHORT.forEach((name, idx) => {
+    const lbl = document.createElement("label");
+    lbl.className = "day-chk";
+    const chk = document.createElement("input");
+    chk.type = "checkbox"; chk.value = idx; chk.checked = true; chk.className = "fin-day";
+    lbl.appendChild(chk);
+    lbl.appendChild(document.createTextNode(name.charAt(0).toUpperCase() + name.slice(1)));
+    box.appendChild(lbl);
+  });
+  document.querySelectorAll("#finDaysRow button.quick").forEach(b => {
+    b.addEventListener("click", () => setFinDays(b.dataset.days.split(",").map(Number)));
+  });
+}
+function getFinDays() {
+  return [...document.querySelectorAll("#finDaysRow input.fin-day")].filter(c => c.checked).map(c => Number(c.value));
+}
+function setFinDays(days) {
+  document.querySelectorAll("#finDaysRow input.fin-day").forEach(c => { c.checked = days.includes(Number(c.value)); });
+}
+function getPlanDays() {
+  return [...document.querySelectorAll("#planDaysRow input.plan-day")].filter(c => c.checked).map(c => Number(c.value));
+}
+function setPlanDays(days) {
+  document.querySelectorAll("#planDaysRow input.plan-day").forEach(c => { c.checked = days.includes(Number(c.value)); });
+}
+
+function updatePlanBindingVisibility() {
+  const recurrence = document.getElementById("planScope").value;
+  document.getElementById("planDaysRow").style.display = recurrence === "days" ? "flex" : "none";
+  const supportsBinding = ["weekly","monthly","yearly"].includes(recurrence);
+  document.getElementById("planBindingRow").style.display = supportsBinding ? "flex" : "none";
+  const bindingType = supportsBinding ? document.getElementById("planBindingType").value : "date";
+  const isWeekday = bindingType === "weekday";
+  document.getElementById("planDateField").style.display = isWeekday ? "none" : "flex";
+  document.getElementById("planWeekday").style.display = isWeekday ? "inline-block" : "none";
+  document.getElementById("planOrdinal").style.display = (isWeekday && recurrence !== "weekly") ? "inline-block" : "none";
+  document.getElementById("planWeekdayMonth").style.display = (isWeekday && recurrence === "yearly") ? "inline-block" : "none";
+}
+
+function updateFinBindingVisibility() {
+  const recurrence = document.getElementById("finScope").value;
+  const planned = document.getElementById("finPlanned").value === "planned";
+  document.getElementById("finDaysRow").style.display = (planned && recurrence === "days") ? "flex" : "none";
+  const supportsBinding = planned && ["weekly","monthly","yearly"].includes(recurrence);
+  document.getElementById("finBindingRow").style.display = supportsBinding ? "flex" : "none";
+  const bindingType = supportsBinding ? document.getElementById("finBindingType").value : "date";
+  const isWeekday = bindingType === "weekday";
+  document.getElementById("finDateField").style.display = isWeekday ? "none" : "flex";
+  document.getElementById("finWeekday").style.display = isWeekday ? "inline-block" : "none";
+  document.getElementById("finOrdinal").style.display = (isWeekday && recurrence !== "weekly") ? "inline-block" : "none";
+  document.getElementById("finWeekdayMonth").style.display = (isWeekday && recurrence === "yearly") ? "inline-block" : "none";
+}
+
+function updateAnnivBindingVisibility() {
+  const isWeekday = document.getElementById("annivBindingType").value === "weekday";
+  document.getElementById("annivDateRow").style.display = isWeekday ? "none" : "flex";
+  document.getElementById("annivWeekdayRow").style.display = isWeekday ? "flex" : "none";
+  updateAnnivBirthYearVisibility();
+}
+
+// Год начала есть у всех категорий: для ДР - год рождения, для остальных - с какого года
+function updateAnnivBirthYearVisibility() {
+  const isBirthday = document.getElementById("annivCategory").value === "birthday";
+  document.getElementById("annivBirthYear").placeholder =
+    isBirthday ? "Год рождения (необязательно)" : "С какого года (необязательно)";
+}
+
+let editingAnnivId = null;
+
+function startEditAnniversary(id) {
+  const a = data.anniversaries.find(x => x.id === id);
+  if (!a) return;
+  editingAnnivId = id;
+  document.getElementById("annivTitle").value = a.title;
+  document.getElementById("annivCategory").value = a.category || "birthday";
+  const bindingType = a.binding === "weekday" ? "weekday" : "date";
+  document.getElementById("annivBindingType").value = bindingType;
+  if (bindingType === "weekday") {
+    document.getElementById("annivOrdinal").value = a.weekOrdinal;
+    document.getElementById("annivWeekday").value = a.weekday;
+    document.getElementById("annivWeekdayMonth").value = a.weekdayMonth;
+  } else {
+    document.getElementById("annivDay").value = a.day;
+    document.getElementById("annivMonth").value = a.month;
+  }
+  updateAnnivBindingVisibility();
+  document.getElementById("annivBirthYear").value = a.birthYear || "";
+  document.getElementById("annivRemind").value = a.remindDays ?? 7;
+  document.getElementById("annivNote").value = a.note || "";
+  document.getElementById("annivAddress").value = a.address || "";
+  document.getElementById("annivEmail").value = a.email || "";
+  document.getElementById("annivPhone").value = a.phone || "";
+  document.getElementById("annivEditLabel").textContent = `Редактирование: «${a.title}»`;
+  document.getElementById("annivEditBanner").classList.add("active");
+  document.getElementById("annivAddBtn").textContent = "Сохранить изменения";
+  document.getElementById("annivMsg").textContent = "";
+}
+function cancelAnnivEdit() {
+  editingAnnivId = null;
+  document.getElementById("annivTitle").value = "";
+  document.getElementById("annivDay").value = "";
+  document.getElementById("annivBirthYear").value = "";
+  document.getElementById("annivRemind").value = "7";
+  document.getElementById("annivNote").value = "";
+  document.getElementById("annivAddress").value = "";
+  document.getElementById("annivEmail").value = "";
+  document.getElementById("annivPhone").value = "";
+  document.getElementById("annivBindingType").value = "date";
+  updateAnnivBindingVisibility();
+  document.getElementById("annivEditBanner").classList.remove("active");
+  document.getElementById("annivAddBtn").textContent = "Добавить";
+  document.getElementById("annivMsg").textContent = "";
+}
+
+function addAnniversary() {
+  const title = document.getElementById("annivTitle").value.trim();
+  const category = document.getElementById("annivCategory").value;
+  const bindingType = document.getElementById("annivBindingType").value;
+  const remindDays = parseInt(document.getElementById("annivRemind").value, 10);
+  const note = document.getElementById("annivNote").value.trim();
+  const address = document.getElementById("annivAddress").value.trim();
+  const email = document.getElementById("annivEmail").value.trim();
+  const phone = document.getElementById("annivPhone").value.trim();
+  const birthYearRaw = document.getElementById("annivBirthYear").value.trim();
+  const birthYear = birthYearRaw !== "" ? parseInt(birthYearRaw, 10) : null;
+  if (birthYearRaw !== "" && (isNaN(birthYear) || birthYear < 1 || birthYear > new Date().getFullYear() + 1)) {
+    document.getElementById("annivMsg").textContent = "Год начала напишите цифрами, например 1918. Если год не нужен - оставьте поле пустым.";
+    return;
+  }
+
+  let day, month, weekday, weekOrdinal, weekdayMonth;
+  if (bindingType === "weekday") {
+    weekday = parseInt(document.getElementById("annivWeekday").value, 10);
+    weekOrdinal = parseInt(document.getElementById("annivOrdinal").value, 10);
+    weekdayMonth = parseInt(document.getElementById("annivWeekdayMonth").value, 10);
+    if (!title || isNaN(weekday) || isNaN(weekOrdinal) || !weekdayMonth) {
+      document.getElementById("annivMsg").textContent = "Укажите название и день недели.";
+      return;
+    }
+  } else {
+    day = parseInt(document.getElementById("annivDay").value, 10);
+    month = parseInt(document.getElementById("annivMonth").value, 10);
+    if (!title || !day || !month) {
+      document.getElementById("annivMsg").textContent = "Укажите название, день и месяц.";
+      return;
+    }
+  }
+  document.getElementById("annivMsg").textContent = "";
+
+  if (editingAnnivId) {
+    const a = data.anniversaries.find(x => x.id === editingAnnivId);
+    if (a) {
+      a.title = title; a.category = category;
+      a.remindDays = isNaN(remindDays) ? 7 : remindDays;
+      a.note = note; a.address = address; a.email = email; a.phone = phone;
+      a.binding = bindingType;
+      if (birthYear) a.birthYear = birthYear; else delete a.birthYear;
+      if (bindingType === "weekday") {
+        a.weekday = weekday; a.weekOrdinal = weekOrdinal; a.weekdayMonth = weekdayMonth;
+        delete a.day; delete a.month;
+      } else {
+        a.day = day; a.month = month;
+        delete a.weekday; delete a.weekOrdinal; delete a.weekdayMonth;
+      }
+    }
+    cancelAnnivEdit();
+  } else {
+    const item = {
+      id: newId(), title, category, note,
+      remindDays: isNaN(remindDays) ? 7 : remindDays,
+      address, email, phone, binding: bindingType
+    };
+    if (birthYear) item.birthYear = birthYear;
+    if (bindingType === "weekday") {
+      item.weekday = weekday; item.weekOrdinal = weekOrdinal; item.weekdayMonth = weekdayMonth;
+    } else {
+      item.day = day; item.month = month;
+    }
+    data.anniversaries.push(item);
+    document.getElementById("annivTitle").value = "";
+    document.getElementById("annivDay").value = "";
+    document.getElementById("annivBirthYear").value = "";
+    document.getElementById("annivRemind").value = "7";
+    document.getElementById("annivNote").value = "";
+    document.getElementById("annivAddress").value = "";
+    document.getElementById("annivEmail").value = "";
+    document.getElementById("annivPhone").value = "";
+  }
+  persist();
+  renderAll();
+}
+
+function annivContactSuffix(a) {
+  const parts = [];
+  if (a.address) parts.push(`адрес: ${a.address}`);
+  if (a.email) parts.push(`почта: ${a.email}`);
+  if (a.phone) parts.push(`тел.: ${a.phone}`);
+  return parts.length ? `  ·  ${parts.join(", ")}` : "";
+}
+
+function annivDateLabel(a) {
+  if (a.binding === "weekday") {
+    return weekdayBindingLabel({recurrence:"yearly", weekday:a.weekday, weekOrdinal:a.weekOrdinal, weekdayMonth:a.weekdayMonth});
+  }
+  return `${String(a.day).padStart(2,"0")} ${MONTHS_GENITIVE[a.month]}`;
+}
+
+// Возраст (для ДР) или номер годовщины (для остальных дат) в год occurrenceYear.
+// Год начала хранится в поле birthYear и необязателен.
+function annivAgeSuffix(a, occurrenceYear) {
+  if (!a.birthYear) return "";
+  const n = occurrenceYear - a.birthYear;
+  if (n < 0) return "";
+  const medal = isJubilee(n) ? " 🏅 юбилей" : "";
+  if ((a.category || "birthday") === "birthday") return ` - исполнится ${n} ${yearsWord(n)}${medal}`;
+  if (n === 0) return ` - впервые (${a.birthYear} г.)`;
+  return ` - ${n}-я годовщина (с ${a.birthYear} г.)${medal}`;
+}
+// Круглая дата: 10, 20, 25, 30 ... 50, 75, 100 лет.
+function isJubilee(n) { return n > 0 && (n % 10 === 0 || n % 25 === 0); }
+function annivIsJubilee(a, occurrenceYear) { return !!a.birthYear && isJubilee(occurrenceYear - a.birthYear); }
+const JUBILEE_REMIND_DAYS = 30; // о юбилее напоминать минимум за столько дней
+
+// Праздники России для кнопки «Добавить праздники России»: [название, день, месяц, год начала, примечание].
+// День матери - последнее воскресенье ноября (день = null, привязка по дню недели).
+const RU_HOLIDAYS = [
+  ["Новый год", 1, 1, 1700, "выходной"],
+  ["Рождество Христово", 7, 1, null, "выходной"],
+  ["День защитника Отечества", 23, 2, 1918, "выходной"],
+  ["Международный женский день", 8, 3, 1913, "выходной"],
+  ["День космонавтики", 12, 4, 1961, ""],
+  ["Праздник Весны и Труда", 1, 5, null, "выходной"],
+  ["День Победы", 9, 5, 1945, "выходной"],
+  ["День защиты детей", 1, 6, 1950, ""],
+  ["День России", 12, 6, 1990, "выходной"],
+  ["День семьи, любви и верности", 8, 7, 2008, ""],
+  ["День знаний", 1, 9, 1984, ""],
+  ["День народного единства", 4, 11, 2005, "выходной; в память об освобождении Москвы в 1612 г."],
+  ["День матери", null, 11, 1998, ""],
+  ["День Конституции", 12, 12, 1993, ""]
+];
+let ruHolPlan = null;
+
+function planRuHolidays() {
+  const existing = data.anniversaries.filter(a => a.category === "state");
+  const findSame = (title, day, month) => existing.find(a =>
+    a.title.trim().toLowerCase() === title.toLowerCase() ||
+    (day && (a.binding || "date") === "date" && a.day === day && a.month === month));
+  const toAdd = [], toFillYear = [];
+  RU_HOLIDAYS.forEach(h => {
+    const same = findSame(h[0], h[1], h[2]);
+    if (!same) toAdd.push(h);
+    else if (h[3] && !same.birthYear) toFillYear.push([same, h[3]]);
+  });
+  return { toAdd, toFillYear };
+}
+function showRuHolidays() {
+  const panel = document.getElementById("ruHolPanel");
+  const okBtn = document.getElementById("ruHolOk");
+  ruHolPlan = planRuHolidays();
+  const { toAdd, toFillYear } = ruHolPlan;
+  let msg = "";
+  if (!toAdd.length && !toFillYear.length) {
+    msg = "Все праздники России уже есть в списке.";
+    okBtn.hidden = true;
+  } else {
+    if (toAdd.length) msg += "Будут добавлены:\n" + toAdd.map(h => "  • " + h[0] + (h[3] ? ` (с ${h[3]} г.)` : "")).join("\n");
+    if (toFillYear.length) msg += (msg ? "\n\n" : "") + "Уже есть, будет дописан год начала:\n" +
+      toFillYear.map(([a, y]) => `  • ${a.title} - ${y} г.`).join("\n");
+    okBtn.hidden = false;
+  }
+  document.getElementById("ruHolText").textContent = msg;
+  panel.hidden = false;
+}
+function applyRuHolidays() {
+  if (!ruHolPlan) return;
+  ruHolPlan.toAdd.forEach(([title, day, month, year, note]) => {
+    const item = { id: newId(), title, category: "state", remindDays: 3, note, address: "", email: "", phone: "" };
+    if (day) Object.assign(item, { binding: "date", day, month });
+    else Object.assign(item, { binding: "weekday", weekOrdinal: -1, weekday: 6, weekdayMonth: month });
+    if (year) item.birthYear = year;
+    data.anniversaries.push(item);
+  });
+  ruHolPlan.toFillYear.forEach(([a, y]) => { a.birthYear = y; });
+  ruHolPlan = null;
+  document.getElementById("ruHolPanel").hidden = true;
+  annivCollapse.state = false;
+  persist();
+  renderAll();
+}
+
+function yearsWord(n) {
+  const n10 = n % 10, n100 = n % 100;
+  if (n100 >= 11 && n100 <= 14) return "лет";
+  if (n10 === 1) return "год";
+  if (n10 >= 2 && n10 <= 4) return "года";
+  return "лет";
+}
+
+function annivLabel(a) {
+  const todayMidnight = new Date();
+  todayMidnight.setHours(0, 0, 0, 0);
+  const occurrenceYear = nextOccurrence(a, todayMidnight).getFullYear();
+  let text = `${annivDateLabel(a)} - ${a.title}`;
+  text += annivAgeSuffix(a, occurrenceYear);
+  if (a.note) text += ` (${a.note})`;
+  text += `  ·  напомнить за ${a.remindDays ?? 7} дн.`;
+  text += annivContactSuffix(a);
+  return text;
+}
+
+let annivCollapse = { state: true, corporate: true, birthday: true, family: true, special: true };
+
+function annivSectionHeader(title, key, isCollapsed) {
+  const div = document.createElement("div");
+  div.className = "section-title plan-toggle";
+  div.textContent = (isCollapsed ? "▸ " : "▾ ") + title;
+  div.addEventListener("click", () => {
+    annivCollapse[key] = !annivCollapse[key];
+    renderAnniv();
+  });
+  return div;
+}
+
+function renderAnniv() {
+  const container = document.getElementById("annivContent");
+  container.innerHTML = "";
+  ANNIV_CATEGORY_ORDER.forEach(cat => {
+    let list = data.anniversaries.filter(a => (a.category || "birthday") === cat);
+    list.sort((a,b) => {
+      const am = a.binding === "weekday" ? a.weekdayMonth : a.month;
+      const bm = b.binding === "weekday" ? b.weekdayMonth : b.month;
+      const ad = a.binding === "weekday" ? 0 : a.day;
+      const bd = b.binding === "weekday" ? 0 : b.day;
+      return am - bm || ad - bd;
+    });
+    const isCollapsed = annivCollapse[cat];
+    container.appendChild(annivSectionHeader(ANNIV_CATEGORY_LABELS[cat], cat, isCollapsed));
+    if (!isCollapsed) {
+      if (!list.length) {
+        container.appendChild(emptyMsg("Пока нет записей."));
+      } else {
+        list.forEach(a => {
+          container.appendChild(row({
+            label: annivLabel(a),
+            noCheckbox: true,
+            onEdit: () => startEditAnniversary(a.id),
+            onDelete: () => {
+              data.anniversaries = data.anniversaries.filter(x => x.id !== a.id);
+              if (editingAnnivId === a.id) cancelAnnivEdit();
+              persist(); renderAll();
+            }
+          }));
+        });
+      }
+    } else if (list.length) {
+      const summary = document.createElement("div");
+      summary.className = "empty";
+      summary.textContent = `${list.length} ${itemsWord(list.length)}`;
+      container.appendChild(summary);
+    }
+  });
+}
+
+// ---------- PLAN ----------
+let editingPlanId = null;
+
+function onPlanScopeChange() {
+  const scope = document.getElementById("planScope").value;
+  document.getElementById("planRemind").value = RECUR_DEFAULT_REMIND[scope] ?? 3;
+  updatePlanBindingVisibility();
+}
+function startEditPlan(id) {
+  const e = data.events.find(x => x.id === id);
+  if (!e) return;
+  editingPlanId = id;
+  document.getElementById("planTitle").value = e.title;
+  document.getElementById("planScope").value = e.recurrence || "once";
+  const bindingType = e.binding === "weekday" ? "weekday" : "date";
+  document.getElementById("planBindingType").value = bindingType;
+  if (bindingType === "weekday") {
+    document.getElementById("planWeekday").value = e.weekday;
+    if (e.weekOrdinal !== undefined) document.getElementById("planOrdinal").value = e.weekOrdinal;
+    if (e.weekdayMonth !== undefined) document.getElementById("planWeekdayMonth").value = e.weekdayMonth;
+  } else {
+    document.getElementById("planDate").value = e.date;
+  }
+  if (e.recurrence === "days") setPlanDays(e.days);
+  updatePlanBindingVisibility();
+  document.getElementById("planRemind").value = e.remindDays ?? (RECUR_DEFAULT_REMIND[e.recurrence || "once"] ?? 3);
+  document.getElementById("planEditLabel").textContent = `Редактирование: «${e.title}»`;
+  document.getElementById("planEditBanner").classList.add("active");
+  document.getElementById("planAddBtn").textContent = "Сохранить изменения";
+  document.getElementById("planMsg").textContent = "";
+}
+function cancelPlanEdit() {
+  editingPlanId = null;
+  document.getElementById("planTitle").value = "";
+  document.getElementById("planBindingType").value = "date";
+  updatePlanBindingVisibility();
+  document.getElementById("planEditBanner").classList.remove("active");
+  document.getElementById("planAddBtn").textContent = "Добавить";
+  document.getElementById("planMsg").textContent = "";
+}
+function addPlanEvent() {
+  const title = document.getElementById("planTitle").value.trim();
+  const recurrence = document.getElementById("planScope").value;
+  const supportsBinding = ["weekly","monthly","yearly"].includes(recurrence);
+  const bindingType = supportsBinding ? document.getElementById("planBindingType").value : "date";
+  const remindS = document.getElementById("planRemind").value.trim();
+  const remindDays = remindS === "" ? (RECUR_DEFAULT_REMIND[recurrence] ?? 3) : parseInt(remindS, 10);
+
+  let date, weekday, weekOrdinal, weekdayMonth;
+  if (bindingType === "weekday") {
+    weekday = parseInt(document.getElementById("planWeekday").value, 10);
+    weekOrdinal = recurrence !== "weekly" ? parseInt(document.getElementById("planOrdinal").value, 10) : undefined;
+    weekdayMonth = recurrence === "yearly" ? parseInt(document.getElementById("planWeekdayMonth").value, 10) : undefined;
+    date = computeInitialWeekdayDate(recurrence, weekday, weekOrdinal, weekdayMonth);
+  } else {
+    date = document.getElementById("planDate").value;
+  }
+
+  if (!title || !date) {
+    document.getElementById("planMsg").textContent = "Укажите название и дату.";
+    return;
+  }
+  let days;
+  if (recurrence === "days") {
+    days = getPlanDays();
+    if (!days.length) {
+      document.getElementById("planMsg").textContent = "Отметьте галочкой хотя бы один день недели.";
+      return;
+    }
+    const start = isoToDate(date), today = isoToDate(todayISO());
+    date = isoFromDate(nextSelectedDay(start > today ? start : today, days));
+  }
+  document.getElementById("planMsg").textContent = "";
+  if (editingPlanId) {
+    const e = data.events.find(x => x.id === editingPlanId);
+    if (e) {
+      e.title = title; e.date = date; e.recurrence = recurrence; e.remindDays = remindDays;
+      e.binding = bindingType;
+      if (days) { e.days = days; e.done = false; } else delete e.days;
+      if (bindingType === "weekday") {
+        e.weekday = weekday;
+        if (weekOrdinal !== undefined) e.weekOrdinal = weekOrdinal; else delete e.weekOrdinal;
+        if (weekdayMonth !== undefined) e.weekdayMonth = weekdayMonth; else delete e.weekdayMonth;
+      } else {
+        delete e.weekday; delete e.weekOrdinal; delete e.weekdayMonth;
+      }
+      delete e.originalDate; // редактирование сбрасывает пометку "перенесено"
+    }
+    cancelPlanEdit();
+  } else {
+    const item = { id: newId(), title, date, recurrence, remindDays, done: false, binding: bindingType };
+    if (days) item.days = days;
+    if (bindingType === "weekday") {
+      item.weekday = weekday;
+      if (weekOrdinal !== undefined) item.weekOrdinal = weekOrdinal;
+      if (weekdayMonth !== undefined) item.weekdayMonth = weekdayMonth;
+    }
+    data.events.push(item);
+    document.getElementById("planTitle").value = "";
+  }
+  persist();
+  renderAll();
+}
+
+function planRow(e, iso) {
+  const recurrence = e.recurrence || "once";
+  let status = "";
+  if (recurrence === "once") {
+    status = e.originalDate ? ` (перенесено с ${fmtDateShort(e.originalDate)})` : "";
+  } else if (e.date < iso) {
+    status = ` - просрочено с ${fmtDateShort(e.date)}`;
+  } else if (e.date === iso) {
+    status = " - срок сегодня";
+  } else {
+    const days = daysBetweenIso(iso, e.date);
+    status = ` - ${inDays(days)}`;
+  }
+  const dateLabel = (recurrence === "once" && e.originalDate) ? fmtDate(e.originalDate) : fmtDate(e.date);
+  let bindingSuffix = e.binding === "weekday" ? ` (${weekdayBindingLabel(e)})` : "";
+  if (recurrence === "days") bindingSuffix = ` (${daysLabel(e.days)})`;
+  return row({
+    label: `${dateLabel} - ${e.title}${bindingSuffix}${status}`,
+    done: e.done,
+    onToggle: v => onPlanEventDone(e.id, v),
+    onEdit: () => startEditPlan(e.id),
+    onDelete: () => {
+      data.events = data.events.filter(x => x.id !== e.id);
+      if (editingPlanId === e.id) cancelPlanEdit();
+      persist(); renderAll();
+    }
+  });
+}
+
+function isPlanItemUrgent(e, iso) {
+  if (e.date <= iso && !e.done) return true; // наступило или просрочено
+  const days = daysBetweenIso(iso, e.date);
+  return days <= (e.remindDays ?? RECUR_DEFAULT_REMIND[e.recurrence || "once"]);
+}
+
+function itemsWord(n) {
+  const n10 = n % 10, n100 = n % 100;
+  if (n100 >= 11 && n100 <= 14) return "записей";
+  if (n10 === 1) return "запись";
+  if (n10 >= 2 && n10 <= 4) return "записи";
+  return "записей";
+}
+
+let planCollapse = { once: true, days: true, monthly: true, quarterly: true, yearly: true };
+
+function planSectionHeader(title, collapseKey, hasUrgent, isCollapsed) {
+  const div = document.createElement("div");
+  div.className = "section-title plan-toggle" + (hasUrgent ? " urgent" : "");
+  div.textContent = (isCollapsed ? "▸ " : "▾ ") + title;
+  div.addEventListener("click", () => {
+    planCollapse[collapseKey] = !planCollapse[collapseKey];
+    renderPlan();
+  });
+  return div;
+}
+
+function renderPlan() {
+  const container = document.getElementById("planContent");
+  container.innerHTML = "";
+  const iso = todayISO();
+  const groups = [
+    { key: "once", collapseKey: "once", title: "📅 План на конкретную дату" },
+    { key: "days", collapseKey: "days", title: "🔁 По дням недели" },
+    { key: "monthly", collapseKey: "monthly", title: "🗓 Ежемесячные планы" },
+    { key: ["quarterly","semiannual"], collapseKey: "quarterly", title: "📊 Квартальные и полугодовые планы" },
+    { key: "yearly", collapseKey: "yearly", title: "📆 Ежегодные планы" }
+  ];
+  groups.forEach(g => {
+    const keys = Array.isArray(g.key) ? g.key : [g.key];
+    let list = data.events.filter(e => keys.includes(e.recurrence || "once"));
+    list.sort((a,b) => (a.originalDate||a.date).localeCompare(b.originalDate||b.date));
+    const hasUrgent = list.some(e => isPlanItemUrgent(e, iso));
+    const isCollapsed = planCollapse[g.collapseKey];
+    container.appendChild(planSectionHeader(g.title, g.collapseKey, hasUrgent, isCollapsed));
+    if (!isCollapsed) {
+      if (!list.length) {
+        container.appendChild(emptyMsg("Пока нет записей."));
+      } else {
+        list.forEach(e => container.appendChild(planRow(e, iso)));
+      }
+    } else if (list.length) {
+      const summary = document.createElement("div");
+      summary.className = "empty";
+      summary.textContent = `${list.length} ${itemsWord(list.length)}` + (hasUrgent ? " - есть срочные" : "");
+      container.appendChild(summary);
+    }
+  });
+}
+
+
+// ---------- FINANCE ----------
+let editingFinId = null;
+
+function onFinScopeChange() {
+  const scope = document.getElementById("finScope").value;
+  document.getElementById("finRemind").value = RECUR_DEFAULT_REMIND[scope] ?? 3;
+  updateFinBindingVisibility();
+}
+
+function startEditFinance(id) {
+  const f = data.finance.find(x => x.id === id);
+  if (!f) return;
+  editingFinId = id;
+  document.getElementById("finKind").value = f.kind;
+  document.getElementById("finPlanned").value = f.planned ? "planned" : "unplanned";
+  document.getElementById("finScope").value = f.recurrence || "once";
+  const bindingType = f.binding === "weekday" ? "weekday" : "date";
+  document.getElementById("finBindingType").value = bindingType;
+  if (bindingType === "weekday") {
+    document.getElementById("finWeekday").value = f.weekday;
+    if (f.weekOrdinal !== undefined) document.getElementById("finOrdinal").value = f.weekOrdinal;
+    if (f.weekdayMonth !== undefined) document.getElementById("finWeekdayMonth").value = f.weekdayMonth;
+  } else {
+    document.getElementById("finDate").value = f.date;
+  }
+  if (f.recurrence === "days") setFinDays(f.days);
+  updateFinBindingVisibility();
+  document.getElementById("finRemind").value = f.remindDays ?? (RECUR_DEFAULT_REMIND[f.recurrence || "once"] ?? 3);
+  document.getElementById("finAmount").value = f.amount;
+  document.getElementById("finDesc").value = f.desc || "";
+  document.getElementById("finEditLabel").textContent = `Редактирование: «${f.desc || f.kind}»`;
+  document.getElementById("finEditBanner").classList.add("active");
+  document.getElementById("finAddBtn").textContent = "Сохранить изменения";
+  document.getElementById("finMsg").textContent = "";
+}
+function cancelFinanceEdit() {
+  editingFinId = null;
+  document.getElementById("finAmount").value = "";
+  document.getElementById("finDesc").value = "";
+  document.getElementById("finBindingType").value = "date";
+  updateFinBindingVisibility();
+  document.getElementById("finEditBanner").classList.remove("active");
+  document.getElementById("finAddBtn").textContent = "Добавить";
+  document.getElementById("finMsg").textContent = "";
+}
+
+function addFinance() {
+  const kind = document.getElementById("finKind").value;
+  const planned = document.getElementById("finPlanned").value === "planned";
+  const recurrence = planned ? document.getElementById("finScope").value : "once";
+  const supportsBinding = planned && ["weekly","monthly","yearly"].includes(recurrence);
+  const bindingType = supportsBinding ? document.getElementById("finBindingType").value : "date";
+  const remindS = document.getElementById("finRemind").value.trim();
+  const remindDays = remindS === "" ? (RECUR_DEFAULT_REMIND[recurrence] ?? 3) : parseInt(remindS, 10);
+  const amount = parseFloat(document.getElementById("finAmount").value);
+  const desc = document.getElementById("finDesc").value.trim();
+
+  let date, weekday, weekOrdinal, weekdayMonth;
+  if (bindingType === "weekday") {
+    weekday = parseInt(document.getElementById("finWeekday").value, 10);
+    weekOrdinal = recurrence !== "weekly" ? parseInt(document.getElementById("finOrdinal").value, 10) : undefined;
+    weekdayMonth = recurrence === "yearly" ? parseInt(document.getElementById("finWeekdayMonth").value, 10) : undefined;
+    date = computeInitialWeekdayDate(recurrence, weekday, weekOrdinal, weekdayMonth);
+  } else {
+    date = document.getElementById("finDate").value;
+  }
+
+  if (!date || isNaN(amount)) {
+    document.getElementById("finMsg").textContent = "Укажите дату и сумму.";
+    return;
+  }
+  let days;
+  if (recurrence === "days") {
+    days = getFinDays();
+    if (!days.length) {
+      document.getElementById("finMsg").textContent = "Отметьте галочкой хотя бы один день недели.";
+      return;
+    }
+    const start = isoToDate(date), today = isoToDate(todayISO());
+    date = isoFromDate(nextSelectedDay(start > today ? start : today, days));
+  }
+  document.getElementById("finMsg").textContent = "";
+  if (editingFinId) {
+    const f = data.finance.find(x => x.id === editingFinId);
+    if (f) {
+      f.date = date; f.kind = kind; f.planned = planned; f.recurrence = recurrence;
+      f.remindDays = remindDays; f.amount = amount; f.desc = desc;
+      f.binding = bindingType;
+      if (days) { f.days = days; if (planned) f.done = false; } else delete f.days;
+      if (bindingType === "weekday") {
+        f.weekday = weekday;
+        if (weekOrdinal !== undefined) f.weekOrdinal = weekOrdinal; else delete f.weekOrdinal;
+        if (weekdayMonth !== undefined) f.weekdayMonth = weekdayMonth; else delete f.weekdayMonth;
+      } else {
+        delete f.weekday; delete f.weekOrdinal; delete f.weekdayMonth;
+      }
+      if (!planned) f.done = true;
+      delete f.originalDate;
+    }
+    cancelFinanceEdit();
+  } else {
+    const item = {
+      id: newId(), date, kind, planned, recurrence, remindDays, amount, desc,
+      done: !planned, // внеплановая запись - уже свершившийся факт
+      binding: bindingType
+    };
+    if (days) item.days = days;
+    if (bindingType === "weekday") {
+      item.weekday = weekday;
+      if (weekOrdinal !== undefined) item.weekOrdinal = weekOrdinal;
+      if (weekdayMonth !== undefined) item.weekdayMonth = weekdayMonth;
+    }
+    data.finance.push(item);
+    document.getElementById("finAmount").value = "";
+    document.getElementById("finDesc").value = "";
+  }
+  persist();
+  renderAll();
+}
+
+function isFinanceItemUrgent(f, iso) {
+  if (!f.planned) return false;
+  if (f.date <= iso && !f.done) return true;
+  const days = daysBetweenIso(iso, f.date);
+  return days <= (f.remindDays ?? RECUR_DEFAULT_REMIND[f.recurrence || "once"]);
+}
+
+function onFinanceItemDone(id, checked) {
+  const f = data.finance.find(x => x.id === id);
+  if (!f) return;
+  const recurrence = f.recurrence || "once";
+  if (recurrence === "once") {
+    f.done = checked;
+  } else if (checked) {
+    f.date = advanceItemDate(f);
+    delete f.originalDate;
+    f.done = false;
+  }
+  persist();
+  renderAll();
+}
+
+function getUpcomingFinance(iso) {
+  return data.finance
+    .filter(f => f.planned && f.date > iso)
+    .map(f => ({ f, days: daysBetweenIso(iso, f.date) }))
+    .filter(x => x.days <= (x.f.remindDays ?? RECUR_DEFAULT_REMIND[x.f.recurrence || "once"]))
+    .sort((a,b) => a.days - b.days);
+}
+
+function financeRow(f, iso) {
+  if (f.fromCustomTab) {
+    return row({
+      label: `${fmtDate(f.date)} - ${f.kind}: ${f.amount.toFixed(2)} (${f.desc})  ·  🔗 сводная сумма из вкладки «${f.desc}»`,
+      noCheckbox: true,
+      onDelete: () => {
+        const msgEl = document.getElementById("finMsg");
+        msgEl.style.color = "var(--muted)";
+        msgEl.textContent = `Эта строка собирается автоматически из вкладки «${f.desc}». ` +
+          `Чтобы убрать её, деактивируйте вкладку «${f.desc}» или очистите в ней все позиции.`;
+      }
+    });
+  }
+  if (!f.planned) {
+    return row({
+      label: `${fmtDate(f.date)} - ${f.kind}: ${f.amount.toFixed(2)} (${f.desc})`,
+      noCheckbox: true,
+      onEdit: () => startEditFinance(f.id),
+      onDelete: () => {
+        data.finance = data.finance.filter(x => x.id !== f.id);
+        if (editingFinId === f.id) cancelFinanceEdit();
+        persist(); renderAll();
+      }
+    });
+  }
+  const recurrence = f.recurrence || "once";
+  let status = "";
+  if (recurrence === "once") {
+    status = f.originalDate ? ` (перенесено с ${fmtDateShort(f.originalDate)})` : "";
+  } else if (f.date < iso) {
+    status = ` - просрочено с ${fmtDateShort(f.date)}`;
+  } else if (f.date === iso) {
+    status = " - срок сегодня";
+  } else {
+    const days = daysBetweenIso(iso, f.date);
+    status = ` - ${inDays(days)}`;
+  }
+  const dateLabel = (recurrence === "once" && f.originalDate) ? fmtDate(f.originalDate) : fmtDate(f.date);
+  let bindingSuffix = f.binding === "weekday" ? ` (${weekdayBindingLabel(f)})` : "";
+  if (recurrence === "days") bindingSuffix = ` (${daysLabel(f.days)})`;
+  return row({
+    label: `${dateLabel} - ${f.kind}: ${f.amount.toFixed(2)} (${f.desc}) [${RECUR_LABELS[recurrence]}]${bindingSuffix}${status}`,
+    done: f.done,
+    onEdit: () => startEditFinance(f.id),
+    onToggle: v => onFinanceItemDone(f.id, v),
+    onDelete: () => {
+      data.finance = data.finance.filter(x => x.id !== f.id);
+      if (editingFinId === f.id) cancelFinanceEdit();
+      persist(); renderAll();
+    }
+  });
+}
+
+let financeCollapse = { incomePlanned: true, incomeUnplanned: true, expensePlanned: true, expenseUnplanned: true };
+
+function financeSectionHeader(title, key, hasUrgent, isCollapsed) {
+  const div = document.createElement("div");
+  const urgentClass = hasUrgent ? (key.startsWith("income") ? " urgent-income" : " urgent") : "";
+  div.className = "section-title plan-toggle" + urgentClass;
+  div.textContent = (isCollapsed ? "▸ " : "▾ ") + title;
+  div.addEventListener("click", () => {
+    financeCollapse[key] = !financeCollapse[key];
+    renderFinance();
+  });
+  return div;
+}
+
+function renderFinance() {
+  const container = document.getElementById("finContent");
+  container.innerHTML = "";
+  const iso = todayISO();
+  const list = [...data.finance];
+  const totalIncome = list.filter(f => f.kind === "Доход").reduce((s,f) => s+f.amount, 0);
+  const totalExpense = list.filter(f => f.kind === "Расход").reduce((s,f) => s+f.amount, 0);
+  document.getElementById("finTotals").textContent =
+    `Доходы: ${totalIncome.toFixed(2)}   Расходы: ${totalExpense.toFixed(2)}   Баланс: ${(totalIncome-totalExpense).toFixed(2)}`;
+
+  const groups = [
+    { key: "incomePlanned", title: "💰 Доходы - плановые", filter: f => f.kind === "Доход" && f.planned },
+    { key: "incomeUnplanned", title: "🎁 Доходы - внеплановые", filter: f => f.kind === "Доход" && !f.planned },
+    { key: "expensePlanned", title: "💸 Расходы - плановые", filter: f => f.kind === "Расход" && f.planned },
+    { key: "expenseUnplanned", title: "🧾 Расходы - внеплановые", filter: f => f.kind === "Расход" && !f.planned }
+  ];
+
+  groups.forEach(g => {
+    let grp = list.filter(g.filter);
+    grp.sort((a,b) => (a.originalDate||a.date).localeCompare(b.originalDate||b.date));
+    const hasUrgent = grp.some(f => isFinanceItemUrgent(f, iso));
+    const isCollapsed = financeCollapse[g.key];
+    container.appendChild(financeSectionHeader(g.title, g.key, hasUrgent, isCollapsed));
+    if (!isCollapsed) {
+      if (!grp.length) {
+        container.appendChild(emptyMsg("Пока нет записей."));
+      } else {
+        grp.forEach(f => container.appendChild(financeRow(f, iso)));
+      }
+    } else if (grp.length) {
+      const sum = grp.reduce((s,f) => s+f.amount, 0);
+      const summary = document.createElement("div");
+      summary.className = "empty";
+      summary.textContent = `${grp.length} ${itemsWord(grp.length)}, на сумму ${sum.toFixed(2)}` + (hasUrgent ? " - есть срочные" : "");
+      container.appendChild(summary);
+    }
+  });
+}
+
+function renderAll() {
+  renderToday();
+  renderAnniv();
+  renderPlan();
+  renderFinance();
+  renderNotes();
+  for (let i = 0; i < 4; i++) renderCustomTab(i);
+}
+
+// ---------- ЗАМЕТКИ ----------
+let editingNoteId = null;
+
+function addNote() {
+  const textEl = document.getElementById("noteText");
+  const text = textEl.value.trim();
+  const msgEl = document.getElementById("noteMsg");
+  if (!text) {
+    msgEl.textContent = "Введите текст заметки.";
+    return;
+  }
+  msgEl.textContent = "";
+  if (editingNoteId) {
+    const n = data.notes.find(x => x.id === editingNoteId);
+    if (n) n.text = text;
+    cancelNoteEdit();
+  } else {
+    data.notes.unshift({ id: newId(), text, date: todayISO() });
+    textEl.value = "";
+  }
+  persist();
+  renderAll();
+}
+
+function startEditNote(id) {
+  const n = data.notes.find(x => x.id === id);
+  if (!n) return;
+  editingNoteId = id;
+  document.getElementById("noteText").value = n.text;
+  document.getElementById("noteEditLabel").textContent = "Редактирование заметки";
+  document.getElementById("noteEditBanner").classList.add("active");
+  document.getElementById("noteAddBtn").textContent = "Сохранить изменения";
+  document.getElementById("noteMsg").textContent = "";
+}
+
+function cancelNoteEdit() {
+  editingNoteId = null;
+  document.getElementById("noteText").value = "";
+  document.getElementById("noteEditBanner").classList.remove("active");
+  document.getElementById("noteAddBtn").textContent = "Добавить заметку";
+  document.getElementById("noteMsg").textContent = "";
+}
+
+function deleteNote(id) {
+  data.notes = data.notes.filter(x => x.id !== id);
+  if (editingNoteId === id) cancelNoteEdit();
+  persist();
+  renderAll();
+}
+
+function renderNotes() {
+  const container = document.getElementById("noteContent");
+  container.innerHTML = "";
+  if (!data.notes.length) {
+    container.appendChild(emptyMsg("Пока нет заметок - запишите первую мысль выше."));
+    return;
+  }
+  data.notes.forEach(n => {
+    container.appendChild(row({
+      label: `${n.text}  ·  ${fmtDate(n.date)}`,
+      noCheckbox: true,
+      onEdit: () => startEditNote(n.id),
+      onDelete: () => deleteNote(n.id)
+    }));
+  });
+}
+
+// ---------- Резервная копия (без каких-либо серверных функций) ----------
+function refreshBackupExport() {
+  const area = document.getElementById("backupExportArea");
+  if (area) area.value = JSON.stringify(data, null, 2);
+}
+
+function initBackupUI() {
+  const toggle = document.getElementById("backupToggle");
+  const panel = document.getElementById("backupPanel");
+
+  toggle.addEventListener("click", () => {
+    const willShow = panel.style.display === "none";
+    panel.style.display = willShow ? "block" : "none";
+    toggle.textContent = (willShow ? "▾ " : "▸ ") + "🗄 Резервная копия (экспорт / восстановление)";
+    if (willShow) refreshBackupExport();
+  });
+
+  document.getElementById("backupRefreshBtn").addEventListener("click", refreshBackupExport);
+
+  document.getElementById("backupCopyBtn").addEventListener("click", async () => {
+    const area = document.getElementById("backupExportArea");
+    const msgEl = document.getElementById("backupCopyMsg");
+    refreshBackupExport();
+    area.focus();
+    area.select();
+    try {
+      await navigator.clipboard.writeText(area.value);
+      msgEl.style.color = "var(--accent)";
+      msgEl.textContent = "Скопировано! Вставьте (Ctrl+V) в текстовый файл или заметку и сохраните.";
+    } catch (e) {
+      msgEl.style.color = "var(--danger)";
+      msgEl.textContent = "Не удалось скопировать автоматически - текст уже выделен, нажмите Ctrl+C (или Cmd+C).";
+    }
+  });
+
+  document.getElementById("backupRestoreBtn").addEventListener("click", () => {
+    const raw = document.getElementById("backupImportArea").value.trim();
+    const msgEl = document.getElementById("backupImportMsg");
+    if (!raw) {
+      msgEl.style.color = "var(--danger)";
+      msgEl.textContent = "Вставьте текст резервной копии в поле выше.";
+      return;
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (e) {
+      msgEl.style.color = "var(--danger)";
+      msgEl.textContent = "Это не похоже на корректный текст резервной копии (ошибка разбора).";
+      return;
+    }
+    const restored = normalize(parsed);
+    const count = countItems(restored);
+    data = restored;
+    rolloverOverdue();
+    persist();
+    renderAll();
+    refreshBackupExport();
+    msgEl.style.color = "var(--accent)";
+    msgEl.textContent = `Готово! Восстановлено записей: ${count}.`;
+  });
+
+  document.getElementById("backupMergeBtn").addEventListener("click", () => {
+    const raw = document.getElementById("backupImportArea").value.trim();
+    const msgEl = document.getElementById("backupImportMsg");
+    if (!raw) {
+      msgEl.style.color = "var(--danger)";
+      msgEl.textContent = "Вставьте текст резервной копии в поле выше.";
+      return;
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (e) {
+      msgEl.style.color = "var(--danger)";
+      msgEl.textContent = "Это не похоже на корректный текст резервной копии (ошибка разбора).";
+      return;
+    }
+    const incoming = normalize(parsed);
+    let added = 0;
+    ["anniversaries", "events", "tasks", "finance"].forEach(key => {
+      incoming[key].forEach(item => {
+        const copy = { ...item, id: newId() };
+        data[key].push(copy);
+        added++;
+      });
+    });
+    persist();
+    rolloverOverdue();
+    renderAll();
+    refreshBackupExport();
+    msgEl.style.color = "var(--accent)";
+    msgEl.textContent = `Готово! Добавлено записей: ${added} (ваши прежние записи сохранены).`;
+  });
+
+  initSpreadsheetImport();
+}
+
+// ---------- Импорт важных дат из Excel/CSV ----------
+function parseCSV(text) {
+  const lines = text.split(/\r\n|\n|\r/).filter(l => l.trim() !== "");
+  if (!lines.length) return [];
+  const delim = (lines[0].split(";").length > lines[0].split(",").length) ? ";" : ",";
+  function parseLine(line) {
+    const result = [];
+    let cur = "", inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (inQuotes) {
+        if (c === '"') {
+          if (line[i+1] === '"') { cur += '"'; i++; }
+          else inQuotes = false;
+        } else cur += c;
+      } else {
+        if (c === '"') inQuotes = true;
+        else if (c === delim) { result.push(cur); cur = ""; }
+        else cur += c;
+      }
+    }
+    result.push(cur);
+    return result.map(s => s.trim());
+  }
+  const headers = parseLine(lines[0]);
+  const rows = [];
+  for (let i = 1; i < lines.length; i++) {
+    const cells = parseLine(lines[i]);
+    const obj = {};
+    headers.forEach((h, idx) => obj[h] = cells[idx] !== undefined ? cells[idx] : "");
+    rows.push(obj);
+  }
+  return rows;
+}
+
+const SPREADSHEET_HEADER_ALIASES = {
+  title: ["название","имя","title","событие","фио"],
+  category: ["категория","category","тип"],
+  day: ["день","day","число"],
+  month: ["месяц","month"],
+  remind: ["напомнить","remind","дней"],
+  note: ["примечание","note","комментарий"],
+  address: ["адрес","address","место"],
+  email: ["почта","email","mail"],
+  phone: ["телефон","phone","тел"],
+  year: ["год","year"]
+};
+function findSpreadsheetField(rowObj, aliases) {
+  for (const key of Object.keys(rowObj)) {
+    const norm = String(key).toLowerCase().trim();
+    if (aliases.some(a => norm.includes(a))) {
+      const v = rowObj[key];
+      return v === undefined || v === null ? "" : String(v).trim();
+    }
+  }
+  return "";
+}
+function parseSpreadsheetMonth(v) {
+  if (!v) return null;
+  const s = String(v).trim().toLowerCase();
+  const asNum = parseInt(s, 10);
+  if (!isNaN(asNum) && asNum >= 1 && asNum <= 12) return asNum;
+  for (let m = 1; m <= 12; m++) {
+    const name = MONTHS[m].toLowerCase();
+    if (name.startsWith(s) || s.startsWith(name.slice(0, 3))) return m;
+  }
+  return null;
+}
+function spreadsheetRowToAnniversary(rowObj) {
+  const title = findSpreadsheetField(rowObj, SPREADSHEET_HEADER_ALIASES.title);
+  const day = parseInt(findSpreadsheetField(rowObj, SPREADSHEET_HEADER_ALIASES.day), 10);
+  const month = parseSpreadsheetMonth(findSpreadsheetField(rowObj, SPREADSHEET_HEADER_ALIASES.month));
+  if (!title || !day || !month || day < 1 || day > 31) return null;
+  const catRaw = findSpreadsheetField(rowObj, SPREADSHEET_HEADER_ALIASES.category).toLowerCase();
+  let category = "birthday";
+  if (catRaw.includes("государств")) category = "state";
+  else if (catRaw.includes("корпор") || catRaw.includes("ведомств")) category = "corporate";
+  else if (catRaw.includes("семь") || catRaw.includes("годовщин")) category = "family";
+  else if (catRaw.includes("особ") || catRaw.includes("памят")) category = "special";
+  const remindRaw = findSpreadsheetField(rowObj, SPREADSHEET_HEADER_ALIASES.remind);
+  const remindDays = parseInt(remindRaw, 10);
+  const year = parseInt(findSpreadsheetField(rowObj, SPREADSHEET_HEADER_ALIASES.year), 10);
+  const extra = (year >= 1 && year <= new Date().getFullYear() + 1) ? { birthYear: year } : {};
+  return {
+    ...extra,
+    id: newId(), title, category, day, month,
+    remindDays: isNaN(remindDays) ? 7 : remindDays,
+    note: findSpreadsheetField(rowObj, SPREADSHEET_HEADER_ALIASES.note),
+    address: findSpreadsheetField(rowObj, SPREADSHEET_HEADER_ALIASES.address),
+    email: findSpreadsheetField(rowObj, SPREADSHEET_HEADER_ALIASES.email),
+    phone: findSpreadsheetField(rowObj, SPREADSHEET_HEADER_ALIASES.phone)
+  };
+}
+
+function initSpreadsheetImport() {
+  document.getElementById("importFileInput").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    const msgEl = document.getElementById("importFileMsg");
+    if (!file) return;
+    const name = file.name.toLowerCase();
+    let rows = [];
+    try {
+      if (name.endsWith(".csv")) {
+        const text = await file.text();
+        rows = parseCSV(text);
+      } else if (name.endsWith(".xlsx") || name.endsWith(".xls")) {
+        if (typeof XLSX === "undefined") {
+          msgEl.style.color = "var(--danger)";
+          msgEl.textContent = "Не удалось загрузить модуль чтения Excel (нужно интернет-соединение при открытии страницы). Попробуйте сохранить файл как .csv и загрузить снова, либо обновите страницу и повторите попытку.";
+          e.target.value = "";
+          return;
+        }
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: "array" });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+      } else {
+        msgEl.style.color = "var(--danger)";
+        msgEl.textContent = "Поддерживаются файлы .csv, .xlsx, .xls.";
+        e.target.value = "";
+        return;
+      }
+    } catch (err) {
+      msgEl.style.color = "var(--danger)";
+      msgEl.textContent = "Не удалось прочитать файл: " + err.message;
+      e.target.value = "";
+      return;
+    }
+
+    let added = 0, skipped = 0;
+    rows.forEach(r => {
+      const anniv = spreadsheetRowToAnniversary(r);
+      if (anniv) { data.anniversaries.push(anniv); added++; }
+      else skipped++;
+    });
+    if (added > 0) { persist(); renderAll(); }
+    msgEl.style.color = added > 0 ? "var(--accent)" : "var(--danger)";
+    msgEl.textContent = `Добавлено дат: ${added}.` +
+      (skipped ? ` Пропущено строк без названия/дня/месяца: ${skipped}.` : "");
+    e.target.value = "";
+  });
+}
+
+// ---------- ПОЛЬЗОВАТЕЛЬСКИЕ ВКЛАДКИ (1-4) ----------
+const editingCustomItemId = [null, null, null, null];
+
+function customTabDesc(tab, idx) {
+  return tab.name.trim() || `Категория ${idx + 1}`;
+}
+
+function syncCustomTabToFinance(idx) {
+  const tab = data.customTabs[idx];
+  const total = tab.items.reduce((s, it) => s + it.amount, 0);
+  const existing = data.finance.find(f => f.fromCustomTab === tab.id);
+  if (tab.active && total > 0) {
+    const desc = customTabDesc(tab, idx);
+    if (existing) {
+      existing.amount = total;
+      existing.desc = desc;
+    } else {
+      data.finance.push({
+        id: newId(), date: todayISO(), kind: "Расход", planned: false,
+        amount: total, desc, done: true, fromCustomTab: tab.id
+      });
+    }
+  } else if (existing) {
+    data.finance = data.finance.filter(f => f !== existing);
+  }
+}
+
+function onCustomNameChange(idx) {
+  data.customTabs[idx].name = document.getElementById(`custom${idx + 1}Name`).value.trim();
+  syncCustomTabToFinance(idx);
+  persist();
+  renderAll();
+}
+
+function onCustomActiveChange(idx) {
+  data.customTabs[idx].active = document.getElementById(`custom${idx + 1}Active`).checked;
+  syncCustomTabToFinance(idx);
+  persist();
+  renderAll();
+}
+
+function startEditCustomItem(idx, itemId) {
+  const tab = data.customTabs[idx];
+  const item = tab.items.find(it => it.id === itemId);
+  if (!item) return;
+  editingCustomItemId[idx] = itemId;
+  document.getElementById(`custom${idx + 1}ItemDesc`).value = item.desc;
+  document.getElementById(`custom${idx + 1}ItemAmount`).value = item.amount;
+  const banner = document.getElementById(`custom${idx + 1}EditBanner`);
+  if (banner) banner.style.display = "flex";
+}
+
+function cancelCustomItemEdit(idx) {
+  editingCustomItemId[idx] = null;
+  document.getElementById(`custom${idx + 1}ItemDesc`).value = "";
+  document.getElementById(`custom${idx + 1}ItemAmount`).value = "";
+  const banner = document.getElementById(`custom${idx + 1}EditBanner`);
+  if (banner) banner.style.display = "none";
+}
+
+function addCustomItem(idx) {
+  const tab = data.customTabs[idx];
+  const descEl = document.getElementById(`custom${idx + 1}ItemDesc`);
+  const amountEl = document.getElementById(`custom${idx + 1}ItemAmount`);
+  const msgEl = document.getElementById(`custom${idx + 1}Msg`);
+  const desc = descEl.value.trim();
+  const amount = parseFloat(amountEl.value);
+  if (!desc || isNaN(amount) || amount <= 0) {
+    msgEl.textContent = "Укажите описание и сумму больше нуля.";
+    return;
+  }
+  msgEl.textContent = "";
+  if (editingCustomItemId[idx]) {
+    const item = tab.items.find(it => it.id === editingCustomItemId[idx]);
+    if (item) { item.desc = desc; item.amount = amount; }
+    cancelCustomItemEdit(idx);
+  } else {
+    tab.items.push({ id: newId(), desc, amount });
+  }
+  descEl.value = "";
+  amountEl.value = "";
+  syncCustomTabToFinance(idx);
+  persist();
+  renderAll();
+}
+
+function deleteCustomItem(idx, itemId) {
+  const tab = data.customTabs[idx];
+  tab.items = tab.items.filter(it => it.id !== itemId);
+  if (editingCustomItemId[idx] === itemId) cancelCustomItemEdit(idx);
+  syncCustomTabToFinance(idx);
+  persist();
+  renderAll();
+}
+
+function renderCustomTab(idx) {
+  const tab = data.customTabs[idx];
+  const navEl = document.getElementById(`navCustom${idx + 1}`);
+  if (navEl) navEl.textContent = tab.name.trim() || `Вкладка ${idx + 1}`;
+
+  const total = tab.items.reduce((s, it) => s + it.amount, 0);
+  const totalsEl = document.getElementById(`custom${idx + 1}Totals`);
+  if (totalsEl) {
+    let statusNote;
+    if (!tab.items.length) {
+      statusNote = "нет позиций";
+    } else if (!tab.active) {
+      statusNote = "вкладка не активна - в Финансы не передаётся";
+    } else if (total > 0) {
+      statusNote = "передаётся в Финансы → Расходы";
+    } else {
+      statusNote = "сумма 0 - в Финансы не передаётся";
+    }
+    totalsEl.textContent = `Итого: ${total.toFixed(2)} (${statusNote})`;
+  }
+
+  const contentEl = document.getElementById(`custom${idx + 1}Content`);
+  if (contentEl) {
+    contentEl.innerHTML = "";
+    if (!tab.items.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = "Пока нет позиций.";
+      contentEl.appendChild(empty);
+    } else {
+      tab.items.forEach(it => {
+        contentEl.appendChild(row({
+          label: `${it.desc}: ${it.amount.toFixed(2)}`,
+          noCheckbox: true,
+          onEdit: () => startEditCustomItem(idx, it.id),
+          onDelete: () => deleteCustomItem(idx, it.id)
+        }));
+      });
+    }
+  }
+}
+
+function buildCustomTabs() {
+  const main = document.querySelector("main");
+  for (let i = 0; i < 4; i++) {
+    const n = i + 1;
+    const section = document.createElement("section");
+    section.className = "tab";
+    section.id = `tab-custom${n}`;
+    section.innerHTML = `
+      <div class="form-row">
+        <input type="text" id="custom${n}Name" placeholder="Название вкладки (например, Здоровье, Одежда, Дача)" style="flex:1 1 260px">
+        <label class="chk" style="flex:0 0 auto;">
+          <input type="checkbox" id="custom${n}Active">
+          Активна (передавать сумму в Финансы)
+        </label>
+      </div>
+      <div class="section-title" style="margin-top:14px;">Новая позиция</div>
+      <div class="edit-banner" id="custom${n}EditBanner" style="display:none;">
+        <span>Редактирование позиции</span>
+        <button type="button" id="custom${n}EditCancel">Отменить редактирование</button>
+      </div>
+      <div class="form-row">
+        <input type="text" id="custom${n}ItemDesc" placeholder="Описание" style="flex:1 1 220px">
+        <input type="number" id="custom${n}ItemAmount" placeholder="Сумма" step="0.01" style="flex:0 0 140px">
+        <button class="add" id="custom${n}AddBtn">Добавить</button>
+      </div>
+      <div class="form-msg" id="custom${n}Msg"></div>
+      <div class="totals" id="custom${n}Totals"></div>
+      <div id="custom${n}Content"></div>
+    `;
+    main.appendChild(section);
+
+    const tabData = data.customTabs[i];
+    document.getElementById(`custom${n}Name`).value = tabData.name;
+    document.getElementById(`custom${n}Active`).checked = tabData.active;
+
+    document.getElementById(`custom${n}Name`).addEventListener("change", () => onCustomNameChange(i));
+    document.getElementById(`custom${n}Active`).addEventListener("change", () => onCustomActiveChange(i));
+    document.getElementById(`custom${n}AddBtn`).addEventListener("click", () => addCustomItem(i));
+    document.getElementById(`custom${n}EditCancel`).addEventListener("click", () => cancelCustomItemEdit(i));
+  }
+}
+
+// ---------- Календарь на год (по нажатию на дату в шапке) ----------
+let ycalYear = new Date().getFullYear();
+const YCAL_HINT = "Нажмите на дату - она подставится в открытую вкладку (Важные даты, План, Финансы). " +
+  "Нажмите на название месяца - итоги по деньгам за месяц. Годы листаются кнопками вверху или стрелками на клавиатуре.";
+
+function annivOccurrenceInYear(a, year) {
+  if (a.binding === "weekday") return nthWeekdayOfMonth(year, a.weekdayMonth, a.weekday, a.weekOrdinal);
+  const last = new Date(year, a.month, 0).getDate();
+  return new Date(year, a.month - 1, Math.min(a.day, last));
+}
+function ycalMarks(year) {
+  const marks = {};
+  const add = (iso, text) => (marks[iso] = marks[iso] || []).push(text);
+  data.anniversaries.forEach(a => {
+    if (a.binding !== "weekday" && !(a.day && a.month)) return;
+    add(isoFromDate(annivOccurrenceInYear(a, year)), "🎉 " + a.title + annivAgeSuffix(a, year));
+  });
+  data.events.forEach(e => { if (e.date && e.date.startsWith(year + "-")) add(e.date, "📌 " + e.title); });
+  data.finance.forEach(f => {
+    if (f.planned && !f.done && f.date && f.date.startsWith(year + "-"))
+      add(f.date, `💰 ${f.kind} ${Number(f.amount || 0).toFixed(2)} ${f.desc || ""}`.trim());
+  });
+  return marks;
+}
+function monthFinanceSummary(year, month) {
+  const first = new Date(year, month - 1, 1), last = new Date(year, month, 0);
+  const plan = { "Доход": 0, "Расход": 0 }, fact = { "Доход": 0, "Расход": 0 };
+  data.finance.forEach(f => {
+    if (!(f.kind in plan)) return;
+    const amount = Number(f.amount) || 0;
+    let d = isoToDate(f.date);
+    if (!f.planned) { if (d >= first && d <= last) fact[f.kind] += amount; return; }
+    if ((f.recurrence || "once") === "once") { if (d >= first && d <= last) plan[f.kind] += amount; return; }
+    // повторяющийся платёж: перебираем сроки от ближайшего до конца месяца
+    const item = { ...f };
+    for (let i = 0; i < 500 && d <= last; i++) {
+      if (d >= first) plan[f.kind] += amount;
+      item.date = advanceItemDate(item);
+      const nd = isoToDate(item.date);
+      if (nd <= d) break;
+      d = nd;
+    }
+  });
+  const total = plan["Доход"] + fact["Доход"] - plan["Расход"] - fact["Расход"];
+  if (!plan["Доход"] && !plan["Расход"] && !fact["Доход"] && !fact["Расход"])
+    return `${MONTHS[month]} ${year}: доходов и расходов не записано.`;
+  let text = `${MONTHS[month]} ${year}.  По плану: доходы ${plan["Доход"].toFixed(2)}, расходы ${plan["Расход"].toFixed(2)}.  ` +
+    `Внеплановые: доходы ${fact["Доход"].toFixed(2)}, расходы ${fact["Расход"].toFixed(2)}.  ` +
+    `Итого: ${total >= 0 ? "+" : ""}${total.toFixed(2)}`;
+  if (first <= isoToDate(todayISO())) text += "\n(повторяющиеся платежи считаются с ближайшего срока, прошедшие не учитываются)";
+  return text;
+}
+function ycalInfo(text, filled) {
+  const el = document.getElementById("ycalInfo");
+  el.textContent = text;
+  el.classList.toggle("filled", !!filled);
+}
+function renderYearCalendar() {
+  document.getElementById("ycalTitle").textContent = `${ycalYear} год`;
+  document.getElementById("ycalPrev").textContent = `‹‹ ${ycalYear - 1}`;
+  document.getElementById("ycalNext").textContent = `${ycalYear + 1} ››`;
+  ycalInfo(YCAL_HINT, false);
+  const marks = ycalMarks(ycalYear);
+  const todayStr = todayISO();
+  const box = document.getElementById("ycalMonths");
+  box.innerHTML = "";
+  for (let m = 1; m <= 12; m++) {
+    const wrap = document.createElement("div");
+    const title = document.createElement("button");
+    title.type = "button"; title.className = "ycal-month-title";
+    title.textContent = MONTHS[m] + " 💰";
+    title.addEventListener("click", () => ycalInfo(monthFinanceSummary(ycalYear, m), true));
+    title.addEventListener("mouseenter", () => ycalInfo(monthFinanceSummary(ycalYear, m), true));
+    wrap.appendChild(title);
+    const grid = document.createElement("div");
+    grid.className = "ycal-grid";
+    ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].forEach((d, i) => {
+      const c = document.createElement("div");
+      c.className = "ycal-dow" + (i >= 5 ? " we" : ""); c.textContent = d;
+      grid.appendChild(c);
+    });
+    const startWeekday = jsWeekday(new Date(ycalYear, m - 1, 1));
+    for (let i = 0; i < startWeekday; i++) grid.appendChild(document.createElement("div"));
+    const daysInMonth = new Date(ycalYear, m, 0).getDate();
+    for (let d = 1; d <= daysInMonth; d++) {
+      const date = new Date(ycalYear, m - 1, d);
+      const iso = isoFromDate(date);
+      const cell = document.createElement("button");
+      cell.type = "button";
+      const cls = ["ycal-day"];
+      if (jsWeekday(date) >= 5) cls.push("we");
+      if (marks[iso]) cls.push("mark");
+      if (iso === todayStr) cls.push("today");
+      cell.className = cls.join(" ");
+      cell.textContent = d;
+      const info = `${fmtDate(iso)}, ${WEEKDAY_NOM[jsWeekday(date)]}: ` + (marks[iso] ? marks[iso].join("; ") : "записей нет");
+      cell.title = info;
+      cell.addEventListener("mouseenter", () => ycalInfo(info, !!marks[iso]));
+      cell.addEventListener("click", () => { applyCalendarDate(date); closeYearCalendar(); });
+      grid.appendChild(cell);
+    }
+    wrap.appendChild(grid);
+    box.appendChild(wrap);
+  }
+}
+function openYearCalendar() {
+  ycalYear = new Date().getFullYear();
+  renderYearCalendar();
+  document.getElementById("ycalOverlay").hidden = false;
+  document.getElementById("ycalClose").focus();
+}
+function closeYearCalendar() {
+  document.getElementById("ycalOverlay").hidden = true;
+}
+function ycalShift(step) { ycalYear += step; renderYearCalendar(); }
+
+// Подставляет выбранную дату в форму открытой вкладки; на остальных вкладках открывает План.
+function applyCalendarDate(date) {
+  const active = document.querySelector("nav button.active");
+  const tab = active ? active.dataset.tab : "today";
+  if (tab === "anniv") {
+    document.getElementById("annivBindingType").value = "date";
+    updateAnnivBindingVisibility();
+    document.getElementById("annivDay").value = date.getDate();
+    document.getElementById("annivMonth").value = date.getMonth() + 1;
+    // дата из прошлых лет - это и есть год начала
+    if (date.getFullYear() < new Date().getFullYear()) document.getElementById("annivBirthYear").value = date.getFullYear();
+    document.getElementById("annivTitle").focus();
+    return;
+  }
+  if (tab === "finance") {
+    document.getElementById("finBindingType").value = "date";
+    updateFinBindingVisibility();
+    document.getElementById("finDate").value = isoFromDate(date);
+    document.getElementById("finAmount").focus();
+    return;
+  }
+  if (tab !== "plan") document.querySelector('nav button[data-tab="plan"]').click();
+  document.getElementById("planBindingType").value = "date";
+  updatePlanBindingVisibility();
+  document.getElementById("planDate").value = isoFromDate(date);
+  document.getElementById("planTitle").focus();
+}
+
+// ---------- Init ----------
+buildCustomTabs();
+const today = new Date();
+document.getElementById("todayHeader").textContent =
+  `📅 ${today.getDate()} ${MONTHS_GENITIVE[today.getMonth()+1]} ${today.getFullYear()} г. - ${WEEKDAYS[today.getDay()]}`;
+document.getElementById("planDate").value = todayISO();
+document.getElementById("finDate").value = todayISO();
+initAnnivMonthSelect();
+populateWeekdaySelects("plan");
+initPlanDays();
+initFinDays();
+populateWeekdaySelects("fin");
+populateWeekdaySelects("anniv");
+updateAnnivBirthYearVisibility();
+syncStatusEl = document.getElementById("syncStatus");
+
+// Обработчики кнопок вешаем через addEventListener (надёжнее inline onclick
+// в некоторых защищённых окружениях, где встроенные атрибуты не срабатывают).
+document.getElementById("todayAddBtn").addEventListener("click", addTodayTask);
+document.getElementById("newTaskInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") addTodayTask();
+});
+document.getElementById("annivAddBtn").addEventListener("click", addAnniversary);
+document.getElementById("annivBindingType").addEventListener("change", updateAnnivBindingVisibility);
+document.getElementById("annivCategory").addEventListener("change", updateAnnivBirthYearVisibility);
+document.getElementById("planScope").addEventListener("change", onPlanScopeChange);
+document.getElementById("planBindingType").addEventListener("change", updatePlanBindingVisibility);
+document.getElementById("planAddBtn").addEventListener("click", addPlanEvent);
+document.getElementById("finScope").addEventListener("change", onFinScopeChange);
+document.getElementById("finPlanned").addEventListener("change", updateFinBindingVisibility);
+document.getElementById("finBindingType").addEventListener("change", updateFinBindingVisibility);
+document.getElementById("finAddBtn").addEventListener("click", addFinance);
+document.getElementById("noteAddBtn").addEventListener("click", addNote);
+document.getElementById("noteEditCancel").addEventListener("click", cancelNoteEdit);
+initBackupUI();
+createDatePicker("planDate", "planDateCalBtn", "planDateCalPopup");
+createDatePicker("finDate", "finDateCalBtn", "finDateCalPopup");
+document.getElementById("printBtn").addEventListener("click", () => {
+  try {
+    window.print();
+  } catch (e) {
+    console.error("print failed", e);
+  }
+});
+document.getElementById("annivEditCancel").addEventListener("click", cancelAnnivEdit);
+document.getElementById("ruHolBtn").addEventListener("click", showRuHolidays);
+document.getElementById("ruHolOk").addEventListener("click", applyRuHolidays);
+document.getElementById("ruHolCancel").addEventListener("click", () => { ruHolPlan = null; document.getElementById("ruHolPanel").hidden = true; });
+document.getElementById("todayHeader").addEventListener("click", openYearCalendar);
+document.getElementById("ycalPrev").addEventListener("click", () => ycalShift(-1));
+document.getElementById("ycalNext").addEventListener("click", () => ycalShift(1));
+document.getElementById("ycalToday").addEventListener("click", () => { ycalYear = new Date().getFullYear(); renderYearCalendar(); });
+document.getElementById("ycalClose").addEventListener("click", closeYearCalendar);
+document.getElementById("ycalOverlay").addEventListener("click", e => { if (e.target.id === "ycalOverlay") closeYearCalendar(); });
+document.addEventListener("keydown", e => {
+  if (document.getElementById("ycalOverlay").hidden) return;
+  if (e.key === "Escape") closeYearCalendar();
+  else if (e.key === "ArrowLeft" || e.key === "PageUp") ycalShift(-1);
+  else if (e.key === "ArrowRight" || e.key === "PageDown") ycalShift(1);
+});
+document.getElementById("planEditCancel").addEventListener("click", cancelPlanEdit);
+document.getElementById("finEditCancel").addEventListener("click", cancelFinanceEdit);
+
+rolloverOverdue();
+renderAll();
+setSyncStatus("💾 Данные хранятся только на этом устройстве.");
+
+// Работа без интернета (приложение на телефоне)
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+
+</body>
+</html>
